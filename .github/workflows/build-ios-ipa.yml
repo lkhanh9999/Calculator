@@ -1,4 +1,4 @@
-name: Build iOS IPA (macOS 15)
+name: Build Native Swift iOS IPA (macOS 15)
 
 on:
   push:
@@ -8,80 +8,38 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-ipa:
-    name: Build .ipa on macOS 15 (iOS 16+)
+  build-swift-ipa:
+    name: Build Native Swift .ipa on macOS 15 (iOS 16+)
     runs-on: macos-15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Install dependencies & build web bundle
-        run: |
-          npm install --legacy-peer-deps
-          npm run build
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: Initialize & sync Capacitor iOS project
+      - name: Ensure 1024x1024 AppIcon & generate Xcode project
         run: |
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          else
-            npx cap sync ios
+          ICON_DEST="ios-swift/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+          if [ ! -f "$ICON_DEST" ] && [ -f "public/app-icon-1024.png" ]; then
+            cp public/app-icon-1024.png "$ICON_DEST"
           fi
+          cd ios-swift
+          xcodegen generate
 
-      - name: Configure iOS app icon & Info.plist
-        run: |
-          APP_ICON_DEST="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
-          if [ -d "ios/App/App/Assets.xcassets/AppIcon.appiconset" ]; then
-            if [ -f "public/app-icon-1024.png" ]; then
-              cp public/app-icon-1024.png "$APP_ICON_DEST"
-            elif [ -f "public/pwa-512x512.png" ]; then
-              sips -z 1024 1024 public/pwa-512x512.png --out "$APP_ICON_DEST"
-            fi
-          fi
-          python3 - <<'PY'
-          import plistlib
-          path = "ios/App/App/Info.plist"
-          with open(path, "rb") as f:
-              data = plistlib.load(f)
-          data["CFBundleDisplayName"] = "Máy Tính"
-          data["ITSAppUsesNonExemptEncryption"] = False
-          data["MinimumOSVersion"] = "16.0"
-          with open(path, "wb") as f:
-              plistlib.dump(data, f)
-          PY
-
-      - name: Resolve Swift Packages
-        run: |
-          if [ -d "ios/App/App.xcworkspace" ]; then
-            xcodebuild -workspace ios/App/App.xcworkspace -scheme App -resolvePackageDependencies
-          else
-            xcodebuild -project ios/App/App.xcodeproj -scheme App -resolvePackageDependencies
-          fi
-
-      - name: Build IPA (Signed if secrets provided, otherwise Unsigned)
+      - name: Build Native Swift IPA (Signed if secrets provided, otherwise Unsigned)
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
           BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
-          if [ -d "ios/App/App.xcworkspace" ]; then
-            TARGET_FLAGS="-workspace ios/App/App.xcworkspace"
-          else
-            TARGET_FLAGS="-project ios/App/App.xcodeproj"
-          fi
-
           if [ -n "$BUILD_CERTIFICATE_BASE64" ] && [ -n "$BUILD_PROVISION_PROFILE_BASE64" ]; then
-            echo "Building Signed IPA..."
+            echo "Building Signed Native Swift IPA..."
             KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
             CERT_PATH="$RUNNER_TEMP/build_certificate.p12"
             PP_PATH="$RUNNER_TEMP/build_pp.mobileprovision"
@@ -101,11 +59,12 @@ jobs:
             TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print TeamIdentifier:0" /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
             cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
 
-            xcodebuild $TARGET_FLAGS \
-              -scheme App \
+            xcodebuild \
+              -project ios-swift/MayTinh.xcodeproj \
+              -scheme MayTinh \
               -configuration Release \
               -sdk iphoneos \
-              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -archivePath "$RUNNER_TEMP/MayTinh.xcarchive" \
               IPHONEOS_DEPLOYMENT_TARGET=16.0 \
               DEVELOPMENT_TEAM="$TEAM_ID" \
               CODE_SIGN_STYLE=Manual \
@@ -130,15 +89,16 @@ jobs:
               '</plist>' > "$RUNNER_TEMP/ExportOptions.plist"
 
             xcodebuild -exportArchive \
-              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -archivePath "$RUNNER_TEMP/MayTinh.xcarchive" \
               -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
               -exportPath "$RUNNER_TEMP/export"
 
-            mv "$RUNNER_TEMP"/export/*.ipa ./MayTinh-iOS-signed.ipa
+            mv "$RUNNER_TEMP"/export/*.ipa ./MayTinh-Swift-iOS16-signed.ipa
           else
-            echo "Building Unsigned IPA (for Sideloadly / AltStore / SideStore)..."
-            xcodebuild $TARGET_FLAGS \
-              -scheme App \
+            echo "Building Unsigned Native Swift IPA (for Sideloadly / AltStore / SideStore)..."
+            xcodebuild \
+              -project ios-swift/MayTinh.xcodeproj \
+              -scheme MayTinh \
               -configuration Release \
               -sdk iphoneos \
               -derivedDataPath build \
@@ -149,13 +109,13 @@ jobs:
               build
 
             mkdir -p build/Payload
-            cp -R build/Build/Products/Release-iphoneos/App.app build/Payload/
-            (cd build && zip -ry ../MayTinh-iOS-unsigned.ipa Payload)
+            cp -R build/Build/Products/Release-iphoneos/MayTinh.app build/Payload/
+            (cd build && zip -ry ../MayTinh-Swift-iOS16-unsigned.ipa Payload)
           fi
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MayTinh-iOS-IPA
+          name: MayTinh-Swift-iOS16-IPA
           path: ./*.ipa
           if-no-files-found: error
