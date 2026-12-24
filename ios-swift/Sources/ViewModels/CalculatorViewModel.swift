@@ -2,6 +2,22 @@ import AudioToolbox
 import Foundation
 import UIKit
 
+enum AppTab: String, CaseIterable, Identifiable {
+    case basic
+    case scientific
+    case currency
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .basic: return "Cơ bản"
+        case .scientific: return "Khoa học"
+        case .currency: return "Tiền tệ"
+        }
+    }
+}
+
 @MainActor
 final class CalculatorViewModel: ObservableObject {
     @Published var expression: String = "0"
@@ -9,9 +25,20 @@ final class CalculatorViewModel: ObservableObject {
     @Published var justEvaluated: Bool = false
     @Published var errorMessage: String? = nil
 
-    @Published var showScientific: Bool = UserDefaults.standard.bool(forKey: "ios_swift_sci_v1") {
-        didSet { UserDefaults.standard.set(showScientific, forKey: "ios_swift_sci_v1") }
+    @Published var activeTab: AppTab = {
+        if let raw = UserDefaults.standard.string(forKey: "ios_swift_tab_v1"),
+           let tab = AppTab(rawValue: raw) {
+            return tab
+        }
+        return .basic
+    }() {
+        didSet { UserDefaults.standard.set(activeTab.rawValue, forKey: "ios_swift_tab_v1") }
     }
+
+    var showScientific: Bool {
+        activeTab == .scientific
+    }
+
     @Published var angleMode: AngleMode = .deg
     @Published var secondFunc: Bool = false
 
@@ -34,11 +61,11 @@ final class CalculatorViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(isDarkMode, forKey: "ios_swift_dark_v1") }
     }
 
-    // Integrated Converter State
+    // Standalone Currency & Unit Converter Tab State
     @Published var converterCategory: ConverterCategoryId = .currency
     @Published var fromUnitId: String = "VND"
     @Published var toUnitId: String = "USD"
-    @Published var converterExpanded: Bool = false
+    @Published var converterInput: String = "1000000"
     @Published var fxPayload: ExchangeRatesPayload? = CurrencyService.loadCachedRates()
     @Published var fxLoading: Bool = false
     @Published var fxError: String? = nil
@@ -432,6 +459,9 @@ final class CalculatorViewModel: ObservableObject {
         evaluatedExpression = item.expression
         justEvaluated = true
         errorMessage = nil
+        if activeTab == .currency {
+            activeTab = .basic
+        }
     }
 
     func deleteHistoryItem(_ item: HistoryItem) {
@@ -444,15 +474,27 @@ final class CalculatorViewModel: ObservableObject {
         saveHistory()
     }
 
-    // MARK: - Live Converter
+    // MARK: - Standalone Currency & Unit Converter Tab
 
-    var currentNumericValue: Double {
-        let balanced = balanceParens(expression.replacingOccurrences(of: ",", with: ""))
-        if let evaluated = try? MathEngine.evaluate(balanced, angleMode: angleMode), evaluated.isFinite {
-            return evaluated
+    var converterNumericValue: Double {
+        if converterInput.isEmpty || converterInput == "-" {
+            return 0
         }
-        let filtered = expression.filter { $0.isNumber || $0 == "." || $0 == "-" }
-        return Double(filtered) ?? 0
+        return Double(converterInput) ?? 0
+    }
+
+    var formattedConverterInput: String {
+        if converterInput.isEmpty { return "0" }
+        let isNeg = converterInput.hasPrefix("-")
+        let unsigned = isNeg ? String(converterInput.dropFirst()) : converterInput
+        let parts = unsigned.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        let intPart = parts.first.map(String.init) ?? "0"
+        let grouped = MathEngine.formatIntegerGrouping(intPart.isEmpty ? "0" : intPart)
+        let prefix = isNeg ? "-" : ""
+        if parts.count == 2 {
+            return "\(prefix)\(grouped).\(parts[1])"
+        }
+        return "\(prefix)\(grouped)"
     }
 
     var customRateValue: Double? {
@@ -462,7 +504,7 @@ final class CalculatorViewModel: ObservableObject {
     }
 
     var convertedNumericValue: Double? {
-        let input = currentNumericValue
+        let input = converterNumericValue
         if converterCategory == .currency {
             if useCustomRate, let custom = customRateValue {
                 return input * custom
@@ -471,13 +513,6 @@ final class CalculatorViewModel: ObservableObject {
             return CurrencyService.convert(amount: input, from: fromUnitId, to: toUnitId, rates: rates)
         }
         return UnitConverter.convert(category: converterCategory, fromId: fromUnitId, toId: toUnitId, value: input)
-    }
-
-    var convertedInputDisplay: String {
-        if converterCategory == .currency {
-            return CurrencyService.formatAmount(currentNumericValue, currencyCode: fromUnitId)
-        }
-        return MathEngine.formatNumber(currentNumericValue)
     }
 
     var convertedOutputDisplay: String {
@@ -489,12 +524,16 @@ final class CalculatorViewModel: ObservableObject {
     }
 
     var fromUnitSymbol: String {
-        if converterCategory == .currency { return fromUnitId }
+        if converterCategory == .currency {
+            return CurrencyService.currencyInfo(for: fromUnitId).symbol
+        }
         return UnitConverter.units(for: converterCategory).first(where: { $0.id == fromUnitId })?.symbol ?? fromUnitId
     }
 
     var toUnitSymbol: String {
-        if converterCategory == .currency { return toUnitId }
+        if converterCategory == .currency {
+            return CurrencyService.currencyInfo(for: toUnitId).symbol
+        }
         return UnitConverter.units(for: converterCategory).first(where: { $0.id == toUnitId })?.symbol ?? toUnitId
     }
 
@@ -514,18 +553,56 @@ final class CalculatorViewModel: ObservableObject {
         return nil
     }
 
+    func converterKeyPress(_ key: String) {
+        playFeedback()
+        switch key {
+        case "AC":
+            converterInput = "0"
+        case "⌫":
+            if converterInput.count <= 1 || (converterInput.count == 2 && converterInput.hasPrefix("-")) {
+                converterInput = "0"
+            } else {
+                converterInput = String(converterInput.dropLast())
+            }
+        case "000":
+            if converterInput == "0" { return }
+            if converterInput.count + 3 <= 15 {
+                converterInput += "000"
+            }
+        case "±":
+            guard converterCategory == .temperature else { return }
+            if converterInput.hasPrefix("-") {
+                converterInput = String(converterInput.dropFirst())
+            } else if converterInput != "0" {
+                converterInput = "-\(converterInput)"
+            }
+        case ".":
+            if !converterInput.contains(".") {
+                converterInput += "."
+            }
+        default:
+            if converterInput == "0" {
+                converterInput = key
+            } else if converterInput.count < 15 {
+                converterInput += key
+            }
+        }
+    }
+
     func switchConverterCategory(_ next: ConverterCategoryId) {
         playFeedback()
         converterCategory = next
         if next == .currency {
             fromUnitId = "VND"
             toUnitId = "USD"
+            converterInput = "1000000"
         } else {
             let list = UnitConverter.units(for: next)
             if list.count >= 2 {
                 fromUnitId = list[0].id
                 toUnitId = list[1].id
             }
+            converterInput = "10"
         }
     }
 
@@ -534,15 +611,6 @@ final class CalculatorViewModel: ObservableObject {
         let temp = fromUnitId
         fromUnitId = toUnitId
         toUnitId = temp
-    }
-
-    func applyConvertedToCalculator() {
-        guard let val = convertedNumericValue else { return }
-        playFeedback()
-        expression = String(format: "%.12g", val)
-        evaluatedExpression = ""
-        justEvaluated = true
-        errorMessage = nil
     }
 
     func copyConvertedResult() {

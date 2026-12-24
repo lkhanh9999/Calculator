@@ -3,19 +3,19 @@ import {
   Check,
   Copy,
   History,
-  Sigma,
+  RotateCw,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import {CalculatorKeypad} from './CalculatorKeypad';
+import {CalcMode, CalculatorKeypad} from './CalculatorKeypad';
 import {CurrencyPickerSheet} from './CurrencyPickerSheet';
+import {CurrencyPickerRequest, CurrencyTabView} from './CurrencyTabView';
 import {HistoryItem, HistoryPanel} from './HistoryPanel';
-import {CurrencyPickerRequest, UnifiedConverterPanel} from './UnifiedConverterPanel';
 import {playTapFeedback} from '../utils/hapticAudio';
 import {AngleMode, evaluateExpression, formatNumber} from '../utils/mathEngine';
 
-const SCIENTIFIC_STORAGE_KEY = 'ios_calc_scientific_v1';
+const TAB_STORAGE_KEY = 'ios_calc_tab_v1';
 const OPERATORS = new Set(['+', '−', '×', '÷', '^']);
 
 function formatLiveDisplay(expr: string): string {
@@ -38,6 +38,8 @@ interface CalculatorAppViewProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   compact?: boolean;
+  isLandscape?: boolean;
+  onToggleLandscape?: () => void;
   keyboardActive?: boolean;
   onCloseToHome?: () => void;
 }
@@ -52,14 +54,20 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
   soundEnabled,
   onToggleSound,
   compact = false,
+  isLandscape = false,
+  onToggleLandscape,
   keyboardActive = true,
   onCloseToHome,
 }) => {
-  const [showScientific, setShowScientific] = useState<boolean>(() => {
+  const [activeTab, setActiveTab] = useState<CalcMode>(() => {
     try {
-      return localStorage.getItem(SCIENTIFIC_STORAGE_KEY) === 'true';
+      const saved = localStorage.getItem(TAB_STORAGE_KEY);
+      if (saved === 'basic' || saved === 'scientific' || saved === 'convert') {
+        return saved;
+      }
+      return 'basic';
     } catch {
-      return false;
+      return 'basic';
     }
   });
   const [angleMode, setAngleMode] = useState<AngleMode>('deg');
@@ -81,13 +89,12 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem(SCIENTIFIC_STORAGE_KEY, String(showScientific));
+      localStorage.setItem(TAB_STORAGE_KEY, activeTab);
     } catch {
       // Ignore storage error
     }
-  }, [showScientific]);
+  }, [activeTab]);
 
-  // Apply history selection triggered from outside (e.g. desktop sidebar)
   useEffect(() => {
     if (!selectedHistoryItem) return;
     const clean = selectedHistoryItem.result.replace(/,/g, '');
@@ -95,8 +102,11 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     setEvaluatedExpr(selectedHistoryItem.expression);
     setJustEvaluated(true);
     setErrorMsg(null);
+    if (activeTab === 'convert') {
+      setActiveTab('basic');
+    }
     onConsumeSelectedHistory();
-  }, [selectedHistoryItem, onConsumeSelectedHistory]);
+  }, [selectedHistoryItem, onConsumeSelectedHistory, activeTab]);
 
   const tap = useCallback(
     (kind: 'digit' | 'operator' | 'equals' | 'clear' = 'digit') => {
@@ -453,7 +463,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
   );
 
   useEffect(() => {
-    if (!keyboardActive) return;
+    if (!keyboardActive || activeTab === 'convert') return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) {
@@ -503,6 +513,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     keyboardActive,
+    activeTab,
     handleBackspace,
     handleClear,
     handleDecimal,
@@ -528,16 +539,29 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
 
   const displaySizeClass = useMemo(() => {
     const len = displayText.length;
+    if (isLandscape) {
+      if (activeTab === 'scientific') {
+        return len <= 12 ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl';
+      }
+      if (len <= 9) return 'text-4xl';
+      if (len <= 14) return 'text-3xl';
+      return 'text-2xl';
+    }
     if (compact) {
-      if (len <= 8) return 'text-4xl';
-      if (len <= 13) return 'text-3xl';
+      if (activeTab === 'basic') {
+        if (len <= 8) return 'text-5xl';
+        if (len <= 13) return 'text-4xl';
+        return 'text-2xl';
+      }
+      if (len <= 9) return 'text-4xl';
+      if (len <= 14) return 'text-3xl';
       return 'text-2xl';
     }
     if (len <= 8) return 'text-5xl sm:text-6xl';
     if (len <= 13) return 'text-4xl sm:text-5xl';
     if (len <= 19) return 'text-3xl sm:text-4xl';
     return 'text-2xl sm:text-3xl';
-  }, [displayText, compact]);
+  }, [displayText, compact, isLandscape, activeTab]);
 
   const handleCopyDisplay = async () => {
     try {
@@ -549,44 +573,120 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     }
   };
 
-  return (
-    <div className="relative flex h-full flex-col overflow-y-auto ios-scroll bg-[#F5F5F7] dark:bg-black text-zinc-950 dark:text-white px-3 pb-2.5 pt-1.5 select-none gap-2">
-      {/* In-App Top Control Strip */}
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setHistorySheetOpen(true)}
-            aria-label="Mở lịch sử phép tính"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-800 dark:text-zinc-200 active:scale-95 transition-transform cursor-pointer"
-          >
-            <History className="h-4 w-4" />
-          </button>
+  const tabs: {id: CalcMode; label: string}[] = [
+    {id: 'basic', label: 'Cơ bản'},
+    {id: 'scientific', label: 'Khoa học'},
+    {id: 'convert', label: 'Tiền tệ'},
+  ];
 
-          <button
-            type="button"
-            onClick={() => {
-              tap('operator');
-              setShowScientific((s) => !s);
-            }}
-            aria-pressed={showScientific}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-              showScientific
-                ? 'bg-[#EA7600] text-white'
-                : 'bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E]'
-            }`}
-          >
-            <Sigma className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Khoa học</span>
-          </button>
+  const keypadBlock = (
+    <CalculatorKeypad
+      mode={activeTab === 'scientific' ? 'scientific' : 'basic'}
+      compact={compact}
+      isLandscape={isLandscape}
+      angleMode={angleMode}
+      secondFunc={secondFunc}
+      hasMemory={hasMemory}
+      activeOperator={activeOperator}
+      onDigit={handleDigit}
+      onDecimal={handleDecimal}
+      onOperator={handleOperator}
+      onEquals={handleEquals}
+      onClear={handleClear}
+      onBackspace={handleBackspace}
+      onPercent={handlePercent}
+      onToggleSign={handleToggleSign}
+      onParen={handleParen}
+      onFunction={handleFunction}
+      onConstant={handleConstant}
+      onToggleAngleMode={() => {
+        tap('operator');
+        setAngleMode((a) => (a === 'deg' ? 'rad' : 'deg'));
+      }}
+      onToggleSecond={() => {
+        tap('operator');
+        setSecondFunc((s) => !s);
+      }}
+      onMemory={handleMemory}
+      onRandom={handleRandom}
+      onScientificExp={handleScientificExp}
+    />
+  );
+
+  return (
+    <div
+      className={`relative flex h-full flex-col bg-[#F5F5F7] dark:bg-black text-zinc-950 dark:text-white select-none ${
+        isLandscape ? 'px-3 pb-1.5 pt-1 gap-1.5' : 'px-3 pb-2.5 pt-1.5 gap-2 overflow-y-auto ios-scroll'
+      }`}
+    >
+      {/* Top Bar: History | Single-line 3 Segmented Tabs | Rotate + Sound */}
+      <div className="flex shrink-0 items-center justify-between gap-1.5">
+        <button
+          type="button"
+          onClick={() => setHistorySheetOpen(true)}
+          aria-label="Mở lịch sử phép tính"
+          className={`flex ${isLandscape ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 items-center justify-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-800 dark:text-zinc-200 active:scale-95 transition-transform cursor-pointer`}
+        >
+          <History className="h-4 w-4" />
+        </button>
+
+        {/* 3 Separate Tabs Segmented Control */}
+        <div
+          role="tablist"
+          aria-label="Chế độ máy tính"
+          className="flex items-center rounded-xl bg-zinc-200/85 dark:bg-[#1C1C1E] p-0.5 border border-zinc-300/60 dark:border-zinc-800 shrink-0"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => {
+                  tap('operator');
+                  setActiveTab(tab.id);
+                }}
+                className={`rounded-[10px] px-2.5 sm:px-3 ${
+                  isLandscape ? 'py-1 text-[11px]' : 'py-1.5 text-[11px] sm:text-xs'
+                } font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[#EA7600] text-white shadow-xs'
+                    : 'text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
+          {onToggleLandscape && (
+            <button
+              type="button"
+              onClick={() => {
+                tap('operator');
+                onToggleLandscape();
+              }}
+              aria-label={isLandscape ? 'Xoay dọc màn hình' : 'Xoay ngang màn hình'}
+              title={isLandscape ? 'Xoay dọc' : 'Xoay ngang'}
+              className={`flex ${isLandscape ? 'h-8 w-8' : 'h-9 w-9'} items-center justify-center rounded-full transition-colors cursor-pointer ${
+                isLandscape
+                  ? 'bg-[#EA7600]/15 text-[#EA7600] dark:text-[#FF9F0A]'
+                  : 'bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E]'
+              }`}
+            >
+              <RotateCw className="h-4 w-4" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Tắt âm thanh phím' : 'Bật âm thanh phím'}
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+            className={`flex ${isLandscape ? 'h-8 w-8' : 'h-9 w-9'} items-center justify-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer`}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
@@ -595,140 +695,248 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
             <button
               type="button"
               onClick={onCloseToHome}
-              aria-label="Về màn hình chính iOS"
-              className="inline-flex min-h-[40px] items-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex h-9 items-center rounded-full bg-zinc-200/80 dark:bg-[#1C1C1E] px-2.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap cursor-pointer"
             >
-              Màn hình iOS
+              iOS
             </button>
           )}
         </div>
       </div>
 
-      {/* Swipeable Display */}
-      <div
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current === null) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-          if (Math.abs(endX - touchStartX.current) > 42) {
-            handleBackspace();
-          }
-          touchStartX.current = null;
-        }}
-        className="flex shrink-0 flex-col justify-end px-1.5 py-1"
-      >
-        <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-          <div className="flex items-center gap-1.5">
-            {showScientific && <span>{angleMode === 'deg' ? 'Deg' : 'Rad'}</span>}
-            {hasMemory && (
-              <>
-                {showScientific && <span aria-hidden="true">·</span>}
-                <span className="text-[#EA7600] dark:text-[#FF9F0A] font-medium font-mono-num">
-                  M={formatNumber(memory)}
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handleAppendTripleZero}
-              aria-label="Thêm nhanh ba số không"
-              className="inline-flex min-h-[32px] items-center rounded-lg bg-zinc-200/75 dark:bg-[#1C1C1E] px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] font-mono-num cursor-pointer"
-            >
-              +000
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCopyDisplay()}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3 w-3 text-emerald-500" />
-                  <span className="text-emerald-600 dark:text-emerald-400">Đã chép</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3 w-3" />
-                  <span>Chép</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="min-h-[16px] text-right text-xs text-zinc-500 dark:text-zinc-400 font-mono-num truncate">
-          {evaluatedExpr ? `${evaluatedExpr} =` : ''}
-        </div>
-
-        <div
-          className={`mt-0.5 text-right font-semibold tracking-tight text-zinc-950 dark:text-white font-mono-num break-all leading-tight ${displaySizeClass}`}
-        >
-          {displayText}
-        </div>
-
-        <div className="mt-0.5 min-h-[16px] text-right text-xs font-mono-num">
-          {errorMsg ? (
-            <span className="text-red-600 dark:text-red-400 font-medium">{errorMsg}</span>
-          ) : livePreview ? (
-            <span className="text-zinc-500 dark:text-zinc-400">= {livePreview}</span>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Live Currency (All World Currencies) & Unit Converter */}
-      <UnifiedConverterPanel
-        calculatorExpression={expression}
-        angleMode={angleMode}
-        onApplyValueToCalculator={(val) => {
-          setExpression(val);
-          setEvaluatedExpr('');
-          setJustEvaluated(true);
-          setErrorMsg(null);
-        }}
-        onTap={() => tap('digit')}
-        onOpenCurrencyPicker={(req) => setCurrencyPickerReq(req)}
-      />
-
-      {/* Unified Keypad */}
-      <div className="mt-auto shrink-0 pt-0.5">
-        <CalculatorKeypad
-          mode={showScientific ? 'scientific' : 'basic'}
+      {/* Main View Content per Tab */}
+      {activeTab === 'convert' ? (
+        <CurrencyTabView
+          isLandscape={isLandscape}
           compact={compact}
-          angleMode={angleMode}
-          secondFunc={secondFunc}
-          hasMemory={hasMemory}
-          activeOperator={activeOperator}
-          onDigit={handleDigit}
-          onDecimal={handleDecimal}
-          onOperator={handleOperator}
-          onEquals={handleEquals}
-          onClear={handleClear}
-          onBackspace={handleBackspace}
-          onPercent={handlePercent}
-          onToggleSign={handleToggleSign}
-          onParen={handleParen}
-          onFunction={handleFunction}
-          onConstant={handleConstant}
-          onToggleAngleMode={() => {
-            tap('operator');
-            setAngleMode((a) => (a === 'deg' ? 'rad' : 'deg'));
-          }}
-          onToggleSecond={() => {
-            tap('operator');
-            setSecondFunc((s) => !s);
-          }}
-          onMemory={handleMemory}
-          onRandom={handleRandom}
-          onScientificExp={handleScientificExp}
+          onTap={() => tap('digit')}
+          onOpenCurrencyPicker={(req) => setCurrencyPickerReq(req)}
         />
-      </div>
+      ) : isLandscape && activeTab === 'scientific' ? (
+        <div className="flex flex-1 min-h-0 flex-col justify-between gap-1.5">
+          <div
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              if (Math.abs(endX - touchStartX.current) > 42) {
+                handleBackspace();
+              }
+              touchStartX.current = null;
+            }}
+            className="flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-white/75 dark:bg-[#141416] border border-zinc-200/80 dark:border-zinc-800/80 px-3 py-1.5"
+          >
+            <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
+              <span className="font-semibold text-[#EA7600] dark:text-[#FF9F0A]">
+                {angleMode === 'deg' ? 'Deg' : 'Rad'}
+              </span>
+              {hasMemory && (
+                <span className="font-mono-num font-medium">· M={formatNumber(memory)}</span>
+              )}
+              <button
+                type="button"
+                onClick={handleAppendTripleZero}
+                className="ml-1 inline-flex h-7 items-center rounded-lg bg-zinc-200/80 dark:bg-[#242426] px-2 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 font-mono-num cursor-pointer"
+              >
+                +000
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyDisplay()}
+                className="inline-flex h-7 items-center gap-1 rounded-lg bg-zinc-200/80 dark:bg-[#242426] px-2 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-3 w-3 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+              </button>
+            </div>
 
-      {/* In-Screen History Bottom Sheet */}
+            <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2.5">
+              {errorMsg ? (
+                <span className="text-xs font-medium text-red-600 dark:text-red-400 truncate">
+                  {errorMsg}
+                </span>
+              ) : (
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-num truncate">
+                  {evaluatedExpr
+                    ? `${evaluatedExpr} =`
+                    : livePreview
+                      ? `= ${livePreview}`
+                      : ''}
+                </span>
+              )}
+              <span
+                className={`font-semibold tracking-tight text-zinc-950 dark:text-white font-mono-num truncate ${displaySizeClass}`}
+              >
+                {displayText}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-auto shrink-0">{keypadBlock}</div>
+        </div>
+      ) : isLandscape && activeTab === 'basic' ? (
+        <div className="grid flex-1 min-h-0 grid-cols-[1fr_1.22fr] items-center gap-4">
+          <div
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              if (Math.abs(endX - touchStartX.current) > 42) {
+                handleBackspace();
+              }
+              touchStartX.current = null;
+            }}
+            className="flex h-full flex-col justify-between rounded-2xl bg-white/75 dark:bg-[#141416] border border-zinc-200/80 dark:border-zinc-800/80 p-3.5"
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {hasMemory ? `M=${formatNumber(memory)}` : 'Chế độ ngang'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleAppendTripleZero}
+                  className="inline-flex h-7 items-center rounded-lg bg-zinc-200/80 dark:bg-[#242426] px-2 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 font-mono-num cursor-pointer"
+                >
+                  +000
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyDisplay()}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-zinc-200/80 dark:bg-[#242426] px-2 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" />
+                      <span className="text-emerald-600 dark:text-emerald-400">Đã chép</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Chép</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="my-auto text-right">
+              <div className="min-h-[18px] text-xs text-zinc-500 dark:text-zinc-400 font-mono-num truncate">
+                {evaluatedExpr ? `${evaluatedExpr} =` : ''}
+              </div>
+              <div
+                className={`mt-1 font-semibold tracking-tight text-zinc-950 dark:text-white font-mono-num break-all leading-tight ${displaySizeClass}`}
+              >
+                {displayText}
+              </div>
+              <div className="mt-1 min-h-[18px] text-xs font-mono-num">
+                {errorMsg ? (
+                  <span className="text-red-600 dark:text-red-400 font-medium">{errorMsg}</span>
+                ) : livePreview ? (
+                  <span className="text-zinc-500 dark:text-zinc-400">= {livePreview}</span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
+              Vuốt vùng số để xóa nhanh
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center">{keypadBlock}</div>
+        </div>
+      ) : (
+        <>
+          <div
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              if (Math.abs(endX - touchStartX.current) > 42) {
+                handleBackspace();
+              }
+              touchStartX.current = null;
+            }}
+            className="mt-auto flex shrink-0 flex-col justify-end px-1.5 py-1"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="flex items-center gap-1.5">
+                {activeTab === 'scientific' && (
+                  <span className="font-semibold text-[#EA7600] dark:text-[#FF9F0A]">
+                    {angleMode === 'deg' ? 'Deg' : 'Rad'}
+                  </span>
+                )}
+                {hasMemory && (
+                  <>
+                    {activeTab === 'scientific' && <span aria-hidden="true">·</span>}
+                    <span className="text-[#EA7600] dark:text-[#FF9F0A] font-medium font-mono-num">
+                      M={formatNumber(memory)}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleAppendTripleZero}
+                  aria-label="Thêm nhanh ba số không"
+                  className="inline-flex min-h-[32px] items-center rounded-lg bg-zinc-200/75 dark:bg-[#1C1C1E] px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] font-mono-num cursor-pointer"
+                >
+                  +000
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyDisplay()}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" />
+                      <span className="text-emerald-600 dark:text-emerald-400">Đã chép</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Chép</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-[18px] text-right text-xs text-zinc-500 dark:text-zinc-400 font-mono-num truncate">
+              {evaluatedExpr ? `${evaluatedExpr} =` : ''}
+            </div>
+
+            <div
+              className={`mt-0.5 text-right font-semibold tracking-tight text-zinc-950 dark:text-white font-mono-num break-all leading-tight ${displaySizeClass}`}
+            >
+              {displayText}
+            </div>
+
+            <div className="mt-0.5 min-h-[18px] text-right text-xs font-mono-num">
+              {errorMsg ? (
+                <span className="text-red-600 dark:text-red-400 font-medium">{errorMsg}</span>
+              ) : livePreview ? (
+                <span className="text-zinc-500 dark:text-zinc-400">= {livePreview}</span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="shrink-0 pt-0.5">{keypadBlock}</div>
+        </>
+      )}
+
+      {/* In-Screen History Sheet */}
       {historySheetOpen && (
         <div
           className="absolute inset-0 z-30 flex items-end bg-black/60 backdrop-blur-sm"
@@ -738,7 +946,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
           onClick={() => setHistorySheetOpen(false)}
         >
           <div
-            className="flex h-[74%] w-full flex-col rounded-t-3xl bg-white dark:bg-[#1C1C1E] border-t border-zinc-200 dark:border-zinc-800 p-4 shadow-2xl"
+            className={`flex ${isLandscape ? 'h-[86%]' : 'h-[74%]'} w-full flex-col rounded-t-3xl bg-white dark:bg-[#1C1C1E] border-t border-zinc-200 dark:border-zinc-800 p-4 shadow-2xl`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
@@ -747,7 +955,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
                 type="button"
                 onClick={() => setHistorySheetOpen(false)}
                 aria-label="Đóng lịch sử"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -762,6 +970,9 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
                   setEvaluatedExpr(item.expression);
                   setJustEvaluated(true);
                   setErrorMsg(null);
+                  if (activeTab === 'convert') {
+                    setActiveTab('basic');
+                  }
                   setHistorySheetOpen(false);
                 }}
                 onClearAll={onClearHistory}
@@ -772,7 +983,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
         </div>
       )}
 
-      {/* Searchable World Currency Picker Bottom Sheet */}
+      {/* Searchable World Currency Picker Sheet */}
       <CurrencyPickerSheet
         open={currencyPickerReq !== null}
         title={currencyPickerReq?.side === 'from' ? 'Chọn tiền tệ nguồn' : 'Chọn tiền tệ đích'}
