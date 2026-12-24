@@ -56,7 +56,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
   const [categoryId, setCategoryId] = useState<ConverterCategoryId>('currency');
   const [fromId, setFromId] = useState<string>('VND');
   const [toId, setToId] = useState<string>('USD');
-  const [inputStr, setInputStr] = useState<string>('1000000');
+  const [inputStr, setInputStr] = useState<string>('0');
   const [copied, setCopied] = useState(false);
 
   const [fxData, setFxData] = useState<ExchangeRatesData | null>(() => getCachedExchangeRates());
@@ -103,13 +103,13 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
     if (nextId === 'currency') {
       setFromId('VND');
       setToId('USD');
-      setInputStr('1000000');
+      setInputStr('0');
     } else {
       const cat = UNIT_CATEGORIES.find((c) => c.id === nextId);
       if (cat && cat.units.length >= 2) {
         setFromId(cat.units[0].id);
         setToId(cat.units[1].id);
-        setInputStr('10');
+        setInputStr('0');
       }
     }
   };
@@ -131,6 +131,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
       return '0';
     }
     if (categoryId === 'currency') {
+      if (parsed === 0) return '0';
       if (useCustomRate && customRateNumber !== null) {
         return formatCurrencyResult(parsed * customRateNumber, toId);
       }

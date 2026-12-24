@@ -26,7 +26,7 @@ enum CurrencyService {
         // Phổ biến & Đông Nam Á
         CurrencyInfo(code: "VND", name: "Việt Nam Đồng", symbol: "₫"),
         CurrencyInfo(code: "USD", name: "Đô la Mỹ", symbol: "$"),
-        CurrencyInfo(code: "EUR", name: "Euro (Châu Âu)", symbol: "€"),
+        CurrencyInfo(code: "EUR", name: "Euro (Pháp & Châu Âu)", symbol: "€"),
         CurrencyInfo(code: "JPY", name: "Yên Nhật", symbol: "¥"),
         CurrencyInfo(code: "KRW", name: "Won Hàn Quốc", symbol: "₩"),
         CurrencyInfo(code: "CNY", name: "Nhân dân tệ Trung Quốc", symbol: "¥"),
@@ -36,6 +36,7 @@ enum CurrencyService {
         CurrencyInfo(code: "AUD", name: "Đô la Úc", symbol: "A$"),
         CurrencyInfo(code: "CAD", name: "Đô la Canada", symbol: "C$"),
         CurrencyInfo(code: "CHF", name: "Franc Thụy Sĩ", symbol: "Fr"),
+        CurrencyInfo(code: "FRF", name: "Franc Pháp", symbol: "₣"),
         CurrencyInfo(code: "TWD", name: "Đài tệ mới (Đài Loan)", symbol: "NT$"),
         CurrencyInfo(code: "HKD", name: "Đô la Hồng Kông", symbol: "HK$"),
         CurrencyInfo(code: "MYR", name: "Ringgit Malaysia", symbol: "RM"),
@@ -184,7 +185,7 @@ enum CurrencyService {
         CurrencyInfo(code: "XCG", name: "Guilder Caribe", symbol: "Cg"),
         CurrencyInfo(code: "XDR", name: "Quyền rút vốn đặc biệt (IMF)", symbol: "SDR"),
         CurrencyInfo(code: "XOF", name: "Franc CFA Tây Phi", symbol: "CFA"),
-        CurrencyInfo(code: "XPF", name: "Franc CFP (Thái Bình Dương)", symbol: "₣"),
+        CurrencyInfo(code: "XPF", name: "Franc CFP (Lãnh thổ Pháp)", symbol: "₣"),
         CurrencyInfo(code: "YER", name: "Rial Yemen", symbol: "﷼"),
         CurrencyInfo(code: "ZAR", name: "Rand Nam Phi", symbol: "R"),
         CurrencyInfo(code: "ZMW", name: "Kwacha Zambia", symbol: "ZK"),
@@ -267,8 +268,22 @@ enum CurrencyService {
         return payload
     }
 
+    private static let eurToFrfRate = 6.55957
+
+    private static func effectiveRate(for code: String, rates: [String: Double]) -> Double? {
+        if let direct = rates[code], direct > 0 {
+            return direct
+        }
+        if code == "FRF", let eur = rates["EUR"], eur > 0 {
+            return eur * eurToFrfRate
+        }
+        return nil
+    }
+
     static func convert(amount: Double, from: String, to: String, rates: [String: Double]) -> Double? {
-        guard let fromRate = rates[from], let toRate = rates[to], fromRate != 0 else {
+        guard let fromRate = effectiveRate(for: from, rates: rates),
+              let toRate = effectiveRate(for: to, rates: rates),
+              fromRate != 0 else {
             return nil
         }
         return (amount / fromRate) * toRate

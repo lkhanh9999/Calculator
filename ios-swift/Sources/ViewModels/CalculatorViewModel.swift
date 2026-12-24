@@ -65,7 +65,7 @@ final class CalculatorViewModel: ObservableObject {
     @Published var converterCategory: ConverterCategoryId = .currency
     @Published var fromUnitId: String = "VND"
     @Published var toUnitId: String = "USD"
-    @Published var converterInput: String = "1000000"
+    @Published var converterInput: String = "0"
     @Published var fxPayload: ExchangeRatesPayload? = CurrencyService.loadCachedRates()
     @Published var fxLoading: Bool = false
     @Published var fxError: String? = nil
@@ -506,6 +506,9 @@ final class CalculatorViewModel: ObservableObject {
     var convertedNumericValue: Double? {
         let input = converterNumericValue
         if converterCategory == .currency {
+            if input == 0 {
+                return 0
+            }
             if useCustomRate, let custom = customRateValue {
                 return input * custom
             }
@@ -595,14 +598,14 @@ final class CalculatorViewModel: ObservableObject {
         if next == .currency {
             fromUnitId = "VND"
             toUnitId = "USD"
-            converterInput = "1000000"
+            converterInput = "0"
         } else {
             let list = UnitConverter.units(for: next)
             if list.count >= 2 {
                 fromUnitId = list[0].id
                 toUnitId = list[1].id
             }
-            converterInput = "10"
+            converterInput = "0"
         }
     }
 

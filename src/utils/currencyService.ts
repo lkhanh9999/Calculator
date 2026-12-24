@@ -8,7 +8,7 @@ export const WORLD_CURRENCIES: CurrencyInfo[] = [
   // Phổ biến & Đông Nam Á
   {code: 'VND', name: 'Việt Nam Đồng', symbol: '₫'},
   {code: 'USD', name: 'Đô la Mỹ', symbol: '$'},
-  {code: 'EUR', name: 'Euro (Châu Âu)', symbol: '€'},
+  {code: 'EUR', name: 'Euro (Pháp & Châu Âu)', symbol: '€'},
   {code: 'JPY', name: 'Yên Nhật', symbol: '¥'},
   {code: 'KRW', name: 'Won Hàn Quốc', symbol: '₩'},
   {code: 'CNY', name: 'Nhân dân tệ Trung Quốc', symbol: '¥'},
@@ -18,6 +18,7 @@ export const WORLD_CURRENCIES: CurrencyInfo[] = [
   {code: 'AUD', name: 'Đô la Úc', symbol: 'A$'},
   {code: 'CAD', name: 'Đô la Canada', symbol: 'C$'},
   {code: 'CHF', name: 'Franc Thụy Sĩ', symbol: 'Fr'},
+  {code: 'FRF', name: 'Franc Pháp', symbol: '₣'},
   {code: 'TWD', name: 'Đài tệ mới (Đài Loan)', symbol: 'NT$'},
   {code: 'HKD', name: 'Đô la Hồng Kông', symbol: 'HK$'},
   {code: 'MYR', name: 'Ringgit Malaysia', symbol: 'RM'},
@@ -166,7 +167,7 @@ export const WORLD_CURRENCIES: CurrencyInfo[] = [
   {code: 'XCG', name: 'Guilder Caribe', symbol: 'Cg'},
   {code: 'XDR', name: 'Quyền rút vốn đặc biệt (IMF)', symbol: 'SDR'},
   {code: 'XOF', name: 'Franc CFA Tây Phi', symbol: 'CFA'},
-  {code: 'XPF', name: 'Franc CFP (Thái Bình Dương)', symbol: '₣'},
+  {code: 'XPF', name: 'Franc CFP (Lãnh thổ Pháp)', symbol: '₣'},
   {code: 'YER', name: 'Rial Yemen', symbol: '﷼'},
   {code: 'ZAR', name: 'Rand Nam Phi', symbol: 'R'},
   {code: 'ZMW', name: 'Kwacha Zambia', symbol: 'ZK'},
@@ -311,15 +312,26 @@ export async function fetchLiveExchangeRates(): Promise<ExchangeRatesData> {
   return payload;
 }
 
+const EUR_TO_FRF_RATE = 6.55957;
+
+function getEffectiveRate(code: string, rates: Record<string, number>): number | null {
+  const direct = rates[code];
+  if (typeof direct === 'number' && direct > 0) return direct;
+  if (code === 'FRF' && typeof rates.EUR === 'number' && rates.EUR > 0) {
+    return rates.EUR * EUR_TO_FRF_RATE;
+  }
+  return null;
+}
+
 export function convertCurrencyAmount(
   amount: number,
   fromCode: string,
   toCode: string,
   rates: Record<string, number>,
 ): number | null {
-  const fromRate = rates[fromCode];
-  const toRate = rates[toCode];
-  if (typeof fromRate !== 'number' || typeof toRate !== 'number' || fromRate === 0) {
+  const fromRate = getEffectiveRate(fromCode, rates);
+  const toRate = getEffectiveRate(toCode, rates);
+  if (fromRate === null || toRate === null || fromRate === 0) {
     return null;
   }
   const inUsd = amount / fromRate;
