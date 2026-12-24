@@ -62,6 +62,7 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
   });
   const [fxData, setFxData] = useState<ExchangeRatesData | null>(() => getCachedExchangeRates());
   const [fxRefreshing, setFxRefreshing] = useState(false);
+  const [iconSrc, setIconSrc] = useState('/src/assets/images/app_logo_1798088765203.jpg');
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -226,10 +227,12 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                     onClick={onOpenApp}
                     className="group flex flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[15px] shadow-md ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-150 group-active:scale-90">
+                    <div className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[15px] bg-[#18181B] shadow-md ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-150 group-active:scale-90">
                       <img
-                        src="/icon.svg"
+                        src={iconSrc}
                         alt="Biểu tượng Máy Tính"
+                        referrerPolicy="no-referrer"
+                        onError={() => setIconSrc('/icon.svg')}
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -309,9 +312,15 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                     type="button"
                     onClick={onOpenApp}
                     aria-label="Mở Máy Tính"
-                    className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-[14px] shadow-md transition-transform active:scale-90 cursor-pointer"
+                    className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-[14px] bg-[#18181B] shadow-md transition-transform active:scale-90 cursor-pointer"
                   >
-                    <img src="/icon.svg" alt="Máy Tính" className="h-full w-full object-cover" />
+                    <img
+                      src={iconSrc}
+                      alt="Máy Tính"
+                      referrerPolicy="no-referrer"
+                      onError={() => setIconSrc('/icon.svg')}
+                      className="h-full w-full object-cover"
+                    />
                   </button>
 
                   <button

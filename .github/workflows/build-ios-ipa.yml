@@ -40,8 +40,12 @@ jobs:
       - name: Configure iOS app icon & Info.plist
         run: |
           APP_ICON_DEST="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
-          if [ -f "public/pwa-512x512.png" ] && [ -d "ios/App/App/Assets.xcassets/AppIcon.appiconset" ]; then
-            sips -z 1024 1024 public/pwa-512x512.png --out "$APP_ICON_DEST"
+          if [ -d "ios/App/App/Assets.xcassets/AppIcon.appiconset" ]; then
+            if [ -f "public/app-icon-1024.png" ]; then
+              cp public/app-icon-1024.png "$APP_ICON_DEST"
+            elif [ -f "public/pwa-512x512.png" ]; then
+              sips -z 1024 1024 public/pwa-512x512.png --out "$APP_ICON_DEST"
+            fi
           fi
           python3 - <<'PY'
           import plistlib

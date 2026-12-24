@@ -46,6 +46,8 @@ export default function App() {
     }
   });
 
+  const [logoError, setLogoError] = useState<boolean>(false);
+
   // Automatically open full-screen mode when installed as a standalone PWA on real iPhone/iPad
   useEffect(() => {
     if (isInstalled) {
@@ -107,10 +109,24 @@ export default function App() {
     <div className="min-h-dvh bg-[#ECEEF2] dark:bg-[#09090B] text-zinc-950 dark:text-white flex flex-col pt-safe pb-safe px-safe transition-colors duration-200">
       {/* Compact Top Bar */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-2.5">
-        <span className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <Calculator className="h-5 w-5 text-[#EA7600]" aria-hidden="true" />
-          Máy Tính iOS
-        </span>
+        <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          {!logoError ? (
+            <img
+              src="/src/assets/images/app_logo_1798088765203.jpg"
+              alt="Logo Máy Tính iOS"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoError(true)}
+              className="h-8 w-8 rounded-[9px] object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
+            />
+          ) : (
+            <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#18181B] text-[#EA7600] ring-1 ring-black/10 dark:ring-white/15">
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+            </div>
+          )}
+          <span className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
+            Máy Tính iOS
+          </span>
+        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {!isInstalled && (

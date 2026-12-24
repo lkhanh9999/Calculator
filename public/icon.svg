@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111113" />
-  <!-- Top display strip -->
-  <rect x="64" y="64" width="384" height="104" rx="28" fill="#1C1C1F" />
-  <rect x="276" y="104" width="136" height="24" rx="12" fill="#F5F5F7" />
-  <!-- 3x2 + Tall Orange Equals Grid -->
-  <!-- Row 1 -->
-  <circle cx="116" cy="244" r="44" fill="#3A3A3C" />
-  <circle cx="256" cy="244" r="44" fill="#3A3A3C" />
-  <circle cx="396" cy="244" r="44" fill="#EA7600" />
-  <!-- Row 2 -->
-  <circle cx="116" cy="364" r="44" fill="#2C2C2E" />
-  <circle cx="256" cy="364" r="44" fill="#2C2C2E" />
-  <circle cx="396" cy="364" r="44" fill="#EA7600" />
-  <!-- Crisp symbols on orange buttons -->
-  <rect x="376" y="240" width="40" height="8" rx="4" fill="#FFFFFF" />
-  <rect x="392" y="224" width="8" height="40" rx="4" fill="#FFFFFF" />
-  <rect x="376" y="350" width="40" height="8" rx="4" fill="#FFFFFF" />
-  <rect x="376" y="370" width="40" height="8" rx="4" fill="#FFFFFF" />
+  <rect width="512" height="512" rx="112" fill="#18181B" />
+  <rect x="76" y="76" width="164" height="164" rx="34" fill="#2C2C2E" />
+  <rect x="272" y="76" width="164" height="164" rx="34" fill="#2C2C2E" />
+  <rect x="76" y="272" width="164" height="164" rx="34" fill="#2C2C2E" />
+  <rect x="272" y="272" width="164" height="164" rx="34" fill="#EA7600" />
+  <!-- + -->
+  <rect x="148" y="118" width="20" height="80" rx="10" fill="#FFFFFF" />
+  <rect x="118" y="148" width="80" height="20" rx="10" fill="#FFFFFF" />
+  <!-- - -->
+  <rect x="314" y="148" width="80" height="20" rx="10" fill="#FFFFFF" />
+  <!-- x -->
+  <g transform="translate(158 354) rotate(45)">
+    <rect x="-10" y="-40" width="20" height="80" rx="10" fill="#FFFFFF" />
+    <rect x="-40" y="-10" width="80" height="20" rx="10" fill="#FFFFFF" />
+  </g>
+  <!-- = -->
+  <rect x="314" y="328" width="80" height="20" rx="10" fill="#FFFFFF" />
+  <rect x="314" y="362" width="80" height="20" rx="10" fill="#FFFFFF" />
 </svg>
