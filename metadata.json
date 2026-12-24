@@ -1,0 +1,6 @@
+{
+  "name": "Máy Tính iOS",
+  "description": "Ứng dụng máy tính khoa học, chuyển đổi đơn vị và lịch sử phép tính chuẩn giao diện iOS, cài đặt trực tiếp lên màn hình chính iPhone/iPad và dùng ngoại tuyến.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
