@@ -12,9 +12,14 @@ const THEME_STORAGE_KEY = 'ios_calc_theme_v1';
 const SOUND_STORAGE_KEY = 'ios_calc_sound_v1';
 
 export default function App() {
-  const {isInstalled} = usePWAInstall();
+  const {isInstalled, isIOS} = usePWAInstall();
 
-  const [fullscreenApp, setFullscreenApp] = useState<boolean>(false);
+  const [fullscreenApp, setFullscreenApp] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 1024;
+    }
+    return false;
+  });
   const [iosAppOpened, setIosAppOpened] = useState<boolean>(true);
   const [installGuideOpen, setInstallGuideOpen] = useState<boolean>(false);
 
@@ -48,12 +53,12 @@ export default function App() {
 
   const [logoError, setLogoError] = useState<boolean>(false);
 
-  // Automatically open full-screen mode when installed as a standalone PWA on real iPhone/iPad
+  // Automatically open full-screen mode when installed as a standalone PWA or on iPhone Safari
   useEffect(() => {
-    if (isInstalled) {
+    if (isInstalled || isIOS) {
       setFullscreenApp(true);
     }
-  }, [isInstalled]);
+  }, [isInstalled, isIOS]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -164,8 +169,8 @@ export default function App() {
 
       {/* Main Content */}
       {fullscreenApp ? (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:grid lg:grid-cols-[minmax(420px,540px)_1fr] lg:gap-6 px-3 sm:px-6 pb-4 sm:pb-6 pt-1">
-          <section className="flex flex-1 flex-col overflow-hidden rounded-3xl border border-zinc-200/90 dark:border-zinc-800/90 bg-[#F5F5F7] dark:bg-black">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:grid lg:grid-cols-[minmax(420px,540px)_1fr] lg:gap-6 px-0 pb-0 pt-0 lg:px-6 lg:pb-6 lg:pt-1">
+          <section className="flex flex-1 flex-col overflow-hidden rounded-none lg:rounded-3xl border-0 lg:border lg:border-zinc-200/90 lg:dark:border-zinc-800/90 bg-[#F5F5F7] dark:bg-black">
             <CalculatorAppView
               history={history}
               onAddHistory={handleAddHistory}

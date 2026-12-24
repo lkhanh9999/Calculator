@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ConverterBarView: View {
     @ObservedObject var vm: CalculatorViewModel
+    var isCustomRateFocused: FocusState<Bool>.Binding
 
     private let accentOrange = Color(red: 234 / 255, green: 118 / 255, blue: 0 / 255)
 
@@ -164,15 +165,23 @@ struct ConverterBarView: View {
                         }
 
                         if vm.useCustomRate {
-                            HStack {
+                            HStack(spacing: 8) {
                                 Text("1 \(vm.fromUnitId) =")
                                     .font(.system(size: 12))
                                     .foregroundColor(.secondary)
                                 TextField("Nhập tỷ giá...", text: $vm.customRateText)
                                     .keyboardType(.decimalPad)
+                                    .focused(isCustomRateFocused)
                                     .font(.system(size: 14, weight: .semibold, design: .monospaced))
                                 Text(vm.toUnitId)
                                     .font(.system(size: 12, weight: .semibold))
+                                if isCustomRateFocused.wrappedValue {
+                                    Button("Xong") {
+                                        isCustomRateFocused.wrappedValue = false
+                                    }
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(accentOrange)
+                                }
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)

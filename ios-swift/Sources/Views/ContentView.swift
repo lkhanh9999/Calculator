@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var vm: CalculatorViewModel
     @State private var showHistory = false
+    @FocusState private var isCustomRateFocused: Bool
 
     private let accentOrange = Color(red: 234 / 255, green: 118 / 255, blue: 0 / 255)
 
@@ -11,23 +12,69 @@ struct ContentView: View {
             (vm.isDarkMode ? Color.black : Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255))
                 .ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 12) {
-                    topBar
+            GeometryReader { proxy in
+                let isCompactHeight = proxy.size.height < 730
+                let needScroll = isCompactHeight || (vm.showScientific && vm.converterExpanded)
 
-                    displaySection
-
-                    ConverterBarView(vm: vm)
-
-                    KeypadView(vm: vm)
+                Group {
+                    if needScroll {
+                        ScrollView(showsIndicators: false) {
+                            mainStack(availableHeight: proxy.size.height)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 6)
+                                .padding(.bottom, 12)
+                        }
+                    } else {
+                        mainStack(availableHeight: proxy.size.height)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 6)
+                            .padding(.bottom, 10)
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                    }
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
+            }
+        }
+        .onTapGesture {
+            if isCustomRateFocused {
+                isCustomRateFocused = false
             }
         }
         .sheet(isPresented: $showHistory) {
             HistorySheetView(vm: vm)
+        }
+    }
+
+    @ViewBuilder
+    private func mainStack(availableHeight: CGFloat) -> some View {
+        let keyHeights = computedKeyHeights(availableHeight: availableHeight)
+
+        VStack(spacing: vm.showScientific ? 10 : 12) {
+            topBar
+
+            Spacer(minLength: 4)
+
+            displaySection
+
+            ConverterBarView(vm: vm, isCustomRateFocused: $isCustomRateFocused)
+
+            KeypadView(
+                vm: vm,
+                stdKeyHeight: keyHeights.std,
+                sciKeyHeight: keyHeights.sci
+            )
+        }
+    }
+
+    private func computedKeyHeights(availableHeight: CGFloat) -> (std: CGFloat, sci: CGFloat) {
+        if vm.showScientific {
+            // Sized so Basic + Scientific + Converter fit cleanly on iPhone 11 Pro Max (818pt safe height) without scrolling
+            let std: CGFloat = availableHeight >= 790 ? 54 : 48
+            let sci: CGFloat = availableHeight >= 790 ? 40 : 36
+            return (std, sci)
+        } else {
+            // Spacious circular/capsule keys tailored to iPhone 11 Pro Max 414x896 display
+            let std: CGFloat = availableHeight >= 790 ? 70 : 60
+            return (std, 40)
         }
     }
 
@@ -40,7 +87,7 @@ struct ContentView: View {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.primary)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 44, height: 44)
                     .background(Color(.secondarySystemGroupedBackground))
                     .clipShape(Circle())
             }
@@ -48,6 +95,7 @@ struct ContentView: View {
 
             Button {
                 vm.playFeedback()
+                isCustomRateFocused = false
                 withAnimation(.easeOut(duration: 0.18)) {
                     vm.showScientific.toggle()
                 }
@@ -59,8 +107,8 @@ struct ContentView: View {
                         .font(.system(size: 13, weight: .semibold))
                 }
                 .foregroundColor(vm.showScientific ? .white : .primary)
-                .padding(.horizontal, 13)
-                .frame(height: 42)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
                 .background(vm.showScientific ? accentOrange : Color(.secondarySystemGroupedBackground))
                 .clipShape(Capsule())
             }
@@ -73,7 +121,7 @@ struct ContentView: View {
                 Image(systemName: vm.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.primary)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 44, height: 44)
                     .background(Color(.secondarySystemGroupedBackground))
                     .clipShape(Circle())
             }
@@ -86,7 +134,7 @@ struct ContentView: View {
                 Image(systemName: vm.isDarkMode ? "sun.max.fill" : "moon.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.primary)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 44, height: 44)
                     .background(Color(.secondarySystemGroupedBackground))
                     .clipShape(Circle())
             }
@@ -122,8 +170,8 @@ struct ContentView: View {
                         Text("+000")
                             .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundColor(.primary)
-                            .padding(.horizontal, 9)
-                            .frame(height: 30)
+                            .padding(.horizontal, 10)
+                            .frame(height: 32)
                             .background(Color(.tertiarySystemFill))
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
@@ -135,22 +183,22 @@ struct ContentView: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(vm.copiedDisplay ? .green : .secondary)
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(height: 32)
                     }
                 }
             }
 
             Text(vm.evaluatedExpression.isEmpty ? " " : "\(vm.evaluatedExpression) =")
-                .font(.system(size: 16, design: .monospaced))
+                .font(.system(size: 17, design: .monospaced))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .truncationMode(.head)
 
             Text(vm.displayText)
-                .font(.system(size: 52, weight: .semibold, design: .rounded))
+                .font(.system(size: vm.showScientific ? 46 : 60, weight: .semibold, design: .rounded))
                 .foregroundColor(.primary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.45)
+                .minimumScaleFactor(0.42)
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             Group {
@@ -167,7 +215,7 @@ struct ContentView: View {
             .font(.system(size: 15, design: .monospaced))
         }
         .padding(.horizontal, 4)
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 36, coordinateSpace: .local)

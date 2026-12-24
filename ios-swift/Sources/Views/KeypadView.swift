@@ -2,6 +2,8 @@ import SwiftUI
 
 struct KeypadView: View {
     @ObservedObject var vm: CalculatorViewModel
+    var stdKeyHeight: CGFloat = 68
+    var sciKeyHeight: CGFloat = 40
 
     private let accentOrange = Color(red: 234 / 255, green: 118 / 255, blue: 0 / 255)
 
@@ -10,7 +12,7 @@ struct KeypadView: View {
     }
 
     private var stdColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+        Array(repeating: GridItem(.flexible(), spacing: 11), count: 4)
     }
 
     var body: some View {
@@ -113,7 +115,7 @@ struct KeypadView: View {
                 .foregroundColor(active ? .white : (highlight ? accentOrange : .primary))
                 .opacity(dim ? 0.45 : 1.0)
                 .frame(maxWidth: .infinity)
-                .frame(height: 42)
+                .frame(height: sciKeyHeight)
                 .background(active ? accentOrange : Color(.secondarySystemGroupedBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
@@ -123,11 +125,11 @@ struct KeypadView: View {
     private func utilityButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 21, weight: .semibold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundColor(vm.isDarkMode ? .white : .black)
                 .frame(maxWidth: .infinity)
-                .frame(height: vm.showScientific ? 54 : 66)
-                .background(vm.isDarkMode ? Color(white: 0.36) : Color(white: 0.82))
+                .frame(height: stdKeyHeight)
+                .background(vm.isDarkMode ? Color(white: 0.34) : Color(white: 0.82))
                 .clipShape(Capsule())
         }
         .buttonStyle(CalcPressStyle())
@@ -139,8 +141,8 @@ struct KeypadView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(vm.isDarkMode ? .white : .black)
                 .frame(maxWidth: .infinity)
-                .frame(height: vm.showScientific ? 54 : 66)
-                .background(vm.isDarkMode ? Color(white: 0.36) : Color(white: 0.82))
+                .frame(height: stdKeyHeight)
+                .background(vm.isDarkMode ? Color(white: 0.34) : Color(white: 0.82))
                 .clipShape(Capsule())
         }
         .accessibilityLabel(label)
@@ -154,11 +156,11 @@ struct KeypadView: View {
     private func digitActionButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 26, weight: .medium, design: .rounded))
+                .font(.system(size: 28, weight: .medium, design: .rounded))
                 .foregroundColor(vm.isDarkMode ? .white : .black)
                 .frame(maxWidth: .infinity)
-                .frame(height: vm.showScientific ? 54 : 66)
-                .background(vm.isDarkMode ? Color(white: 0.18) : Color.white)
+                .frame(height: stdKeyHeight)
+                .background(vm.isDarkMode ? Color(white: 0.19) : Color.white)
                 .clipShape(Capsule())
         }
         .buttonStyle(CalcPressStyle())
@@ -170,10 +172,10 @@ struct KeypadView: View {
             vm.inputOperator(op)
         } label: {
             Text(op)
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(size: 30, weight: .semibold))
                 .foregroundColor(isActive ? accentOrange : .white)
                 .frame(maxWidth: .infinity)
-                .frame(height: vm.showScientific ? 54 : 66)
+                .frame(height: stdKeyHeight)
                 .background(isActive ? Color.white : accentOrange)
                 .clipShape(Capsule())
         }
@@ -185,10 +187,10 @@ struct KeypadView: View {
             vm.evaluate()
         } label: {
             Text("=")
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(size: 30, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: vm.showScientific ? 54 : 66)
+                .frame(height: stdKeyHeight)
                 .background(accentOrange)
                 .clipShape(Capsule())
         }
