@@ -26,7 +26,7 @@ jobs:
 
       - name: Install dependencies & build web bundle
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Initialize & sync Capacitor iOS project
@@ -146,7 +146,7 @@ jobs:
 
             mkdir -p build/Payload
             cp -R build/Build/Products/Release-iphoneos/App.app build/Payload/
-            (cd build && zip -r ../MayTinh-iOS-unsigned.ipa Payload)
+            (cd build && zip -ry ../MayTinh-iOS-unsigned.ipa Payload)
           fi
 
       - name: Upload IPA Artifact
