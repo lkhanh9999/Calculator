@@ -13,25 +13,29 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             GeometryReader { proxy in
-                let isCompactHeight = proxy.size.height < 730
-                let needScroll = isCompactHeight || (vm.showScientific && vm.converterExpanded)
+                let isLandscape = proxy.size.width > proxy.size.height
 
-                Group {
-                    if needScroll {
-                        ScrollView(showsIndicators: false) {
-                            mainStack(availableHeight: proxy.size.height)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 6)
-                                .padding(.bottom, 12)
-                        }
+                VStack(spacing: isLandscape ? 8 : 12) {
+                    topBar(isLandscape: isLandscape)
+
+                    if vm.activeTab == .currency {
+                        CurrencyTabView(
+                            vm: vm,
+                            isLandscape: isLandscape,
+                            isCustomRateFocused: $isCustomRateFocused
+                        )
+                    } else if isLandscape && vm.activeTab == .scientific {
+                        landscapeScientificView(availableHeight: proxy.size.height)
+                    } else if isLandscape && vm.activeTab == .basic {
+                        landscapeBasicView(availableHeight: proxy.size.height)
                     } else {
-                        mainStack(availableHeight: proxy.size.height)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 6)
-                            .padding(.bottom, 10)
-                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                        portraitCalculatorView(availableHeight: proxy.size.height)
                     }
                 }
+                .padding(.horizontal, isLandscape ? 14 : 16)
+                .padding(.top, isLandscape ? 4 : 6)
+                .padding(.bottom, isLandscape ? 6 : 10)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             }
         }
         .onTapGesture {
@@ -45,112 +49,223 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func mainStack(availableHeight: CGFloat) -> some View {
-        let keyHeights = computedKeyHeights(availableHeight: availableHeight)
+    private func portraitCalculatorView(availableHeight: CGFloat) -> some View {
+        let keyHeights = portraitKeyHeights(availableHeight: availableHeight)
 
-        VStack(spacing: vm.showScientific ? 10 : 12) {
-            topBar
-
+        VStack(spacing: 12) {
             Spacer(minLength: 4)
 
-            displaySection
-
-            ConverterBarView(vm: vm, isCustomRateFocused: $isCustomRateFocused)
+            displaySection(compact: false)
 
             KeypadView(
                 vm: vm,
+                isLandscape: false,
                 stdKeyHeight: keyHeights.std,
                 sciKeyHeight: keyHeights.sci
             )
         }
     }
 
-    private func computedKeyHeights(availableHeight: CGFloat) -> (std: CGFloat, sci: CGFloat) {
-        if vm.showScientific {
-            // Sized so Basic + Scientific + Converter fit cleanly on iPhone 11 Pro Max (818pt safe height) without scrolling
-            let std: CGFloat = availableHeight >= 790 ? 54 : 48
-            let sci: CGFloat = availableHeight >= 790 ? 40 : 36
+    @ViewBuilder
+    private func landscapeBasicView(availableHeight: CGFloat) -> some View {
+        let keyH = max(42, min(56, (availableHeight - 86) / 5))
+
+        HStack(alignment: .center, spacing: 14) {
+            displaySection(compact: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+            KeypadView(
+                vm: vm,
+                isLandscape: true,
+                stdKeyHeight: keyH,
+                sciKeyHeight: keyH
+            )
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private func landscapeScientificView(availableHeight: CGFloat) -> some View {
+        let keyH = max(36, min(46, (availableHeight - 132) / 5))
+
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    Text(vm.angleMode == .deg ? "Deg" : "Rad")
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundColor(accentOrange)
+
+                    if vm.hasMemory {
+                        Text("· M=\(MathEngine.formatNumber(vm.memory))")
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundColor(.secondary)
+                    }
+
+                    Button {
+                        vm.appendTripleZero()
+                    } label: {
+                        Text("+000")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.primary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 28)
+                            .background(Color(.tertiarySystemFill))
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+
+                    Button {
+                        vm.copyDisplay()
+                    } label: {
+                        Image(systemName: vm.copiedDisplay ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(vm.copiedDisplay ? .green : .secondary)
+                            .frame(width: 28, height: 28)
+                            .background(Color(.tertiarySystemFill))
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let error = vm.errorMessage {
+                        Text(error)
+                            .font(.system(size: 12))
+                            .foregroundColor(.red)
+                            .lineLimit(1)
+                    } else if !vm.evaluatedExpression.isEmpty {
+                        Text("\(vm.evaluatedExpression) =")
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    } else if let preview = vm.livePreviewText {
+                        Text("= \(preview)")
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    Text(vm.displayText)
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.45)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+            Spacer(minLength: 0)
+
+            KeypadView(
+                vm: vm,
+                isLandscape: true,
+                stdKeyHeight: keyH,
+                sciKeyHeight: keyH
+            )
+        }
+    }
+
+    private func portraitKeyHeights(availableHeight: CGFloat) -> (std: CGFloat, sci: CGFloat) {
+        if vm.activeTab == .scientific {
+            let std: CGFloat = availableHeight >= 760 ? 56 : 48
+            let sci: CGFloat = availableHeight >= 760 ? 44 : 38
             return (std, sci)
         } else {
-            // Spacious circular/capsule keys tailored to iPhone 11 Pro Max 414x896 display
-            let std: CGFloat = availableHeight >= 790 ? 70 : 60
+            let std: CGFloat = availableHeight >= 760 ? 74 : 62
             return (std, 40)
         }
     }
 
-    private var topBar: some View {
-        HStack(spacing: 10) {
+    private func topBar(isLandscape: Bool) -> some View {
+        let btnSize: CGFloat = isLandscape ? 36 : 40
+
+        return HStack(spacing: 8) {
             Button {
                 vm.playFeedback()
                 showHistory = true
             } label: {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.primary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: btnSize, height: btnSize)
                     .background(Color(.secondarySystemGroupedBackground))
                     .clipShape(Circle())
             }
             .accessibilityLabel("Lịch sử phép tính")
 
-            Button {
-                vm.playFeedback()
-                isCustomRateFocused = false
-                withAnimation(.easeOut(duration: 0.18)) {
-                    vm.showScientific.toggle()
+            Spacer(minLength: 4)
+
+            // 3-Tab Segmented Control: Cơ bản | Khoa học | Tiền tệ
+            HStack(spacing: 2) {
+                ForEach(AppTab.allCases) { tab in
+                    let isSelected = vm.activeTab == tab
+                    Button {
+                        vm.playFeedback()
+                        isCustomRateFocused = false
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            vm.activeTab = tab
+                        }
+                    } label: {
+                        Text(tab.label)
+                            .font(.system(size: isLandscape ? 12 : 13, weight: .semibold))
+                            .foregroundColor(isSelected ? .white : .primary)
+                            .padding(.horizontal, isLandscape ? 12 : 11)
+                            .frame(height: isLandscape ? 32 : 34)
+                            .background(isSelected ? accentOrange : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
                 }
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "function")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Khoa học")
-                        .font(.system(size: 13, weight: .semibold))
+            }
+            .padding(3)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 6) {
+                Button {
+                    vm.soundEnabled.toggle()
+                } label: {
+                    Image(systemName: vm.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .frame(width: btnSize, height: btnSize)
+                        .background(Color(.secondarySystemGroupedBackground))
+                        .clipShape(Circle())
                 }
-                .foregroundColor(vm.showScientific ? .white : .primary)
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(vm.showScientific ? accentOrange : Color(.secondarySystemGroupedBackground))
-                .clipShape(Capsule())
-            }
+                .accessibilityLabel(vm.soundEnabled ? "Tắt âm thanh" : "Bật âm thanh")
 
-            Spacer()
-
-            Button {
-                vm.soundEnabled.toggle()
-            } label: {
-                Image(systemName: vm.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(Circle())
+                Button {
+                    vm.playFeedback()
+                    vm.isDarkMode.toggle()
+                } label: {
+                    Image(systemName: vm.isDarkMode ? "sun.max.fill" : "moon.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .frame(width: btnSize, height: btnSize)
+                        .background(Color(.secondarySystemGroupedBackground))
+                        .clipShape(Circle())
+                }
+                .accessibilityLabel("Đổi giao diện Sáng Tối")
             }
-            .accessibilityLabel(vm.soundEnabled ? "Tắt âm thanh" : "Bật âm thanh")
-
-            Button {
-                vm.playFeedback()
-                vm.isDarkMode.toggle()
-            } label: {
-                Image(systemName: vm.isDarkMode ? "sun.max.fill" : "moon.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(Circle())
-            }
-            .accessibilityLabel("Đổi giao diện Sáng Tối")
         }
     }
 
-    private var displaySection: some View {
+    private func displaySection(compact: Bool) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
             HStack {
                 HStack(spacing: 6) {
-                    if vm.showScientific {
+                    if vm.activeTab == .scientific {
                         Text(vm.angleMode == .deg ? "Độ (Deg)" : "Radian (Rad)")
                     }
                     if vm.hasMemory {
-                        if vm.showScientific {
+                        if vm.activeTab == .scientific {
                             Text("·")
                         }
                         Text("M = \(MathEngine.formatNumber(vm.memory))")
@@ -171,7 +286,7 @@ struct ContentView: View {
                             .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundColor(.primary)
                             .padding(.horizontal, 10)
-                            .frame(height: 32)
+                            .frame(height: 30)
                             .background(Color(.tertiarySystemFill))
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
@@ -183,19 +298,23 @@ struct ContentView: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(vm.copiedDisplay ? .green : .secondary)
                             .padding(.horizontal, 8)
-                            .frame(height: 32)
+                            .frame(height: 30)
                     }
                 }
             }
 
+            if compact {
+                Spacer(minLength: 4)
+            }
+
             Text(vm.evaluatedExpression.isEmpty ? " " : "\(vm.evaluatedExpression) =")
-                .font(.system(size: 17, design: .monospaced))
+                .font(.system(size: compact ? 15 : 17, design: .monospaced))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .truncationMode(.head)
 
             Text(vm.displayText)
-                .font(.system(size: vm.showScientific ? 46 : 60, weight: .semibold, design: .rounded))
+                .font(.system(size: compact ? 42 : (vm.activeTab == .scientific ? 50 : 64), weight: .semibold, design: .rounded))
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.42)
@@ -212,7 +331,7 @@ struct ContentView: View {
                     Text(" ")
                 }
             }
-            .font(.system(size: 15, design: .monospaced))
+            .font(.system(size: compact ? 14 : 15, design: .monospaced))
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)

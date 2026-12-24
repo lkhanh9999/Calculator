@@ -1,5 +1,14 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Calculator, Home, Maximize2, Minimize2, Moon, Smartphone, Sun} from 'lucide-react';
+import {
+  Calculator,
+  Home,
+  Maximize2,
+  Minimize2,
+  Moon,
+  RotateCw,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
 import {CalculatorAppView} from './components/CalculatorAppView';
 import {HistoryItem, HistoryPanel} from './components/HistoryPanel';
 import {IOSDeviceShell} from './components/IOSDeviceShell';
@@ -21,6 +30,7 @@ export default function App() {
     return false;
   });
   const [iosAppOpened, setIosAppOpened] = useState<boolean>(true);
+  const [isLandscape, setIsLandscape] = useState<boolean>(false);
   const [installGuideOpen, setInstallGuideOpen] = useState<boolean>(false);
 
   const [history, setHistory] = useState<HistoryItem[]>(() => {
@@ -59,6 +69,19 @@ export default function App() {
       setFullscreenApp(true);
     }
   }, [isInstalled, isIOS]);
+
+  // Auto-adapt landscape when viewing fullscreen on mobile devices
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncOrientation = () => {
+      if (fullscreenApp && window.innerWidth < 1024) {
+        setIsLandscape(window.innerWidth > window.innerHeight);
+      }
+    };
+    syncOrientation();
+    window.addEventListener('resize', syncOrientation);
+    return () => window.removeEventListener('resize', syncOrientation);
+  }, [fullscreenApp]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -110,10 +133,14 @@ export default function App() {
     setSelectedHistoryItem(null);
   }, []);
 
+  const toggleLandscape = useCallback(() => {
+    setIsLandscape((l) => !l);
+  }, []);
+
   return (
     <div className="min-h-dvh bg-[#ECEEF2] dark:bg-[#09090B] text-zinc-950 dark:text-white flex flex-col pt-safe pb-safe px-safe transition-colors duration-200">
       {/* Compact Top Bar */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-2.5">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 py-2.5">
         <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
           {!logoError ? (
             <img
@@ -134,21 +161,34 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleLandscape}
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              isLandscape
+                ? 'bg-[#EA7600] text-white'
+                : 'bg-zinc-200/85 dark:bg-[#1C1C1E] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E]'
+            }`}
+          >
+            <RotateCw className="h-4 w-4" aria-hidden="true" />
+            <span>{isLandscape ? 'Xoay dọc' : 'Xoay ngang'}</span>
+          </button>
+
           {!isInstalled && (
             <button
               type="button"
               onClick={() => setFullscreenApp((f) => !f)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-zinc-200/85 dark:bg-[#1C1C1E] px-3 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-zinc-200/85 dark:bg-[#1C1C1E] px-3 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap cursor-pointer"
             >
               {fullscreenApp ? (
                 <>
                   <Minimize2 className="h-4 w-4 text-[#EA7600]" aria-hidden="true" />
-                  <span>Khung iPhone</span>
+                  <span className="hidden sm:inline">Khung iPhone</span>
                 </>
               ) : (
                 <>
                   <Maximize2 className="h-4 w-4 text-[#EA7600]" aria-hidden="true" />
-                  <span>Toàn màn hình</span>
+                  <span className="hidden sm:inline">Toàn màn hình</span>
                 </>
               )}
             </button>
@@ -158,7 +198,7 @@ export default function App() {
             type="button"
             onClick={() => setIsDark((d) => !d)}
             aria-label={isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-zinc-200/85 dark:bg-[#1C1C1E] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-zinc-200/85 dark:bg-[#1C1C1E] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/80 dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -169,7 +209,13 @@ export default function App() {
 
       {/* Main Content */}
       {fullscreenApp ? (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:grid lg:grid-cols-[minmax(420px,540px)_1fr] lg:gap-6 px-0 pb-0 pt-0 lg:px-6 lg:pb-6 lg:pt-1">
+        <main
+          className={`mx-auto flex w-full flex-1 flex-col px-0 pb-0 pt-0 lg:px-6 lg:pb-6 lg:pt-1 ${
+            isLandscape
+              ? 'max-w-6xl lg:grid lg:grid-cols-[1.45fr_1fr] lg:gap-6'
+              : 'max-w-6xl lg:grid lg:grid-cols-[minmax(420px,540px)_1fr] lg:gap-6'
+          }`}
+        >
           <section className="flex flex-1 flex-col overflow-hidden rounded-none lg:rounded-3xl border-0 lg:border lg:border-zinc-200/90 lg:dark:border-zinc-800/90 bg-[#F5F5F7] dark:bg-black">
             <CalculatorAppView
               history={history}
@@ -180,6 +226,8 @@ export default function App() {
               onConsumeSelectedHistory={handleConsumeSelectedHistory}
               soundEnabled={soundEnabled}
               onToggleSound={() => setSoundEnabled((s) => !s)}
+              isLandscape={isLandscape}
+              onToggleLandscape={toggleLandscape}
               keyboardActive
             />
           </section>
@@ -194,15 +242,26 @@ export default function App() {
           </aside>
         </main>
       ) : (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:grid lg:grid-cols-[420px_1fr] lg:items-start lg:gap-8 px-4 sm:px-6 pb-6 pt-2">
+        <main
+          className={`mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6 pb-6 pt-2 ${
+            isLandscape
+              ? 'gap-6 items-center'
+              : 'lg:grid lg:grid-cols-[420px_1fr] lg:items-start lg:gap-8'
+          }`}
+        >
           {/* Interactive iOS Phone Shell */}
-          <section aria-label="Giao diện iPhone iOS" className="flex flex-col items-center">
+          <section
+            aria-label="Giao diện iPhone iOS"
+            className={`flex flex-col items-center ${isLandscape ? 'w-full' : ''}`}
+          >
             <IOSDeviceShell
               isOpenApp={iosAppOpened}
               onOpenApp={() => setIosAppOpened(true)}
               onCloseApp={() => setIosAppOpened(false)}
               onOpenFullscreen={() => setFullscreenApp(true)}
               onOpenInstallGuide={() => setInstallGuideOpen(true)}
+              isLandscape={isLandscape}
+              onToggleLandscape={toggleLandscape}
               isDark={isDark}
               onToggleTheme={() => setIsDark((d) => !d)}
               soundEnabled={soundEnabled}
@@ -217,29 +276,44 @@ export default function App() {
           </section>
 
           {/* Desktop Companion Panel: Live Controls + Synced History */}
-          <aside className="hidden lg:flex flex-col gap-5 h-[790px] max-h-[84dvh]">
+          <aside
+            className={`hidden lg:flex ${
+              isLandscape
+                ? 'w-full max-w-[820px] grid grid-cols-2 gap-5'
+                : 'flex-col gap-5 h-[790px] max-h-[84dvh]'
+            }`}
+          >
             <div className="rounded-3xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-[#121214] p-6">
               <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                Mô phỏng iOS · Máy Tính Hợp Nhất
+                Mô phỏng iOS · 3 Tab & Xoay ngang
               </h1>
               <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
-                Ứng dụng Máy Tính chạy trực tiếp bên trong giao diện iPhone iOS, tích hợp sẵn Cơ bản, Khoa học và Quy đổi VND ⇄ USD. Chạm thanh ngang dưới cùng hoặc Dynamic Island để về Màn hình chính iOS.
+                Chọn tab Cơ bản, Khoa học hoặc Tiền tệ ngay trên thanh đầu app. Bấm nút Xoay ngang để xem giao diện 9 cột kiểu iPhone ngang.
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
+                  onClick={toggleLandscape}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#EA7600] px-4 py-2 text-xs font-semibold text-white hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <RotateCw className="h-4 w-4" aria-hidden="true" />
+                  <span>{isLandscape ? 'Về chế độ dọc' : 'Thử chế độ xoay ngang'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setIosAppOpened((open) => !open)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#EA7600] px-4 py-2 text-xs font-semibold text-white hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#1C1C1E] px-4 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
                   {iosAppOpened ? (
                     <>
-                      <Home className="h-4 w-4" aria-hidden="true" />
-                      <span>Về Màn hình chính iOS</span>
+                      <Home className="h-4 w-4 text-[#EA7600]" aria-hidden="true" />
+                      <span>Màn hình chính iOS</span>
                     </>
                   ) : (
                     <>
-                      <Calculator className="h-4 w-4" aria-hidden="true" />
+                      <Calculator className="h-4 w-4 text-[#EA7600]" aria-hidden="true" />
                       <span>Mở app Máy Tính</span>
                     </>
                   )}
@@ -248,15 +322,19 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setInstallGuideOpen(true)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#1C1C1E] px-4 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#1C1C1E] px-4 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
                   <Smartphone className="h-4 w-4 text-[#EA7600]" aria-hidden="true" />
-                  <span>Hướng dẫn cài lên iPhone thật</span>
+                  <span>Cài lên iPhone</span>
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-1 min-h-0 flex-col rounded-3xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-[#121214] p-6">
+            <div
+              className={`flex flex-col rounded-3xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-[#121214] p-6 ${
+                isLandscape ? 'max-h-[260px]' : 'flex-1 min-h-0'
+              }`}
+            >
               <HistoryPanel
                 items={history}
                 onSelectResult={(item) => {

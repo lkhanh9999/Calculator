@@ -4,6 +4,7 @@ import {
   Maximize2,
   Moon,
   RefreshCw,
+  RotateCw,
   Smartphone,
   Sun,
   Wifi,
@@ -26,6 +27,8 @@ interface IOSDeviceShellProps {
   onCloseApp: () => void;
   onOpenFullscreen: () => void;
   onOpenInstallGuide: () => void;
+  isLandscape: boolean;
+  onToggleLandscape: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   soundEnabled: boolean;
@@ -44,6 +47,8 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
   onCloseApp,
   onOpenFullscreen,
   onOpenInstallGuide,
+  isLandscape,
+  onToggleLandscape,
   isDark,
   onToggleTheme,
   soundEnabled,
@@ -103,26 +108,57 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[402px] select-none">
+    <div
+      className={`relative mx-auto w-full select-none transition-all duration-300 ${
+        isLandscape ? 'max-w-[820px]' : 'max-w-[402px]'
+      }`}
+    >
       {/* Hardware Frame (Titanium edge) */}
-      <div className="relative rounded-[48px] border-[7px] border-zinc-800 dark:border-zinc-700/90 bg-black p-1 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)]">
-        {/* Side buttons subtle detail */}
-        <div
-          aria-hidden="true"
-          className="absolute -left-[10px] top-28 h-10 w-[3px] rounded-l-sm bg-zinc-700"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -left-[10px] top-42 h-12 w-[3px] rounded-l-sm bg-zinc-700"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -right-[10px] top-36 h-16 w-[3px] rounded-r-sm bg-zinc-700"
-        />
+      <div
+        className={`relative border-[7px] border-zinc-800 dark:border-zinc-700/90 bg-black p-1 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)] transition-all duration-300 ${
+          isLandscape ? 'rounded-[42px]' : 'rounded-[48px]'
+        }`}
+      >
+        {/* Hardware Side Buttons */}
+        {!isLandscape ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute -left-[10px] top-28 h-10 w-[3px] rounded-l-sm bg-zinc-700"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -left-[10px] top-42 h-12 w-[3px] rounded-l-sm bg-zinc-700"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -right-[10px] top-36 h-16 w-[3px] rounded-r-sm bg-zinc-700"
+            />
+          </>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute -top-[10px] left-28 h-[3px] w-10 rounded-t-sm bg-zinc-700"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -top-[10px] left-42 h-[3px] w-12 rounded-t-sm bg-zinc-700"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-[10px] left-36 h-[3px] w-16 rounded-b-sm bg-zinc-700"
+            />
+          </>
+        )}
 
         {/* iPhone Viewport Screen */}
         <div
-          className={`relative flex h-[790px] max-h-[85dvh] w-full flex-col overflow-hidden rounded-[40px] transition-colors duration-200 ${
+          className={`relative flex w-full flex-col overflow-hidden transition-all duration-300 ${
+            isLandscape
+              ? 'h-[396px] rounded-[34px]'
+              : 'h-[790px] max-h-[85dvh] rounded-[40px]'
+          } ${
             isOpenApp
               ? 'bg-[#F5F5F7] dark:bg-black'
               : isDark
@@ -130,9 +166,25 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                 : 'bg-gradient-to-b from-[#CFE0F7] via-[#E3ECF9] to-[#F3F6FB] text-zinc-950'
           }`}
         >
-          {/* iOS Status Bar + Dynamic Island */}
+          {/* Landscape Side Dynamic Island */}
+          {isLandscape && (
+            <button
+              type="button"
+              onClick={isOpenApp ? onCloseApp : onOpenApp}
+              title={isOpenApp ? 'Chạm để về Màn hình chính iOS' : 'Chạm để mở Máy Tính'}
+              aria-label={isOpenApp ? 'Về màn hình chính iOS' : 'Mở Máy Tính'}
+              className="absolute left-2 top-1/2 z-30 flex h-24 w-6 -translate-y-1/2 cursor-pointer flex-col items-center justify-between rounded-full bg-black py-2.5 shadow-inner transition-transform active:scale-95"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-zinc-900 ring-1 ring-zinc-800" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500/80" />
+            </button>
+          )}
+
+          {/* iOS Status Bar */}
           <div
-            className={`relative z-20 flex h-12 shrink-0 items-center justify-between px-6 pt-1 text-xs font-semibold ${
+            className={`relative z-20 flex shrink-0 items-center justify-between text-xs font-semibold ${
+              isLandscape ? 'h-8 px-6 pt-0.5' : 'h-12 px-6 pt-1'
+            } ${
               isOpenApp
                 ? 'text-zinc-950 dark:text-white'
                 : isDark
@@ -142,17 +194,19 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
           >
             <span className="font-mono-num tracking-tight">{clock}</span>
 
-            {/* Dynamic Island */}
-            <div
-              onClick={isOpenApp ? onCloseApp : onOpenApp}
-              title={isOpenApp ? 'Chạm để về Màn hình chính iOS' : 'Chạm để mở Máy Tính'}
-              className="flex h-7 w-[112px] cursor-pointer items-center justify-between rounded-full bg-black px-2.5 shadow-inner transition-transform active:scale-95"
-            >
-              <span className="h-2.5 w-2.5 rounded-full bg-zinc-900 ring-1 ring-zinc-800" />
-              <span className="text-[10px] font-medium text-zinc-300 truncate">
-                {isOpenApp ? 'Máy Tính' : 'iOS'}
-              </span>
-            </div>
+            {/* Portrait Dynamic Island */}
+            {!isLandscape && (
+              <div
+                onClick={isOpenApp ? onCloseApp : onOpenApp}
+                title={isOpenApp ? 'Chạm để về Màn hình chính iOS' : 'Chạm để mở Máy Tính'}
+                className="flex h-7 w-[112px] cursor-pointer items-center justify-between rounded-full bg-black px-2.5 shadow-inner transition-transform active:scale-95"
+              >
+                <span className="h-2.5 w-2.5 rounded-full bg-zinc-900 ring-1 ring-zinc-800" />
+                <span className="text-[10px] font-medium text-zinc-300 truncate">
+                  {isOpenApp ? 'Máy Tính' : 'iOS'}
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center gap-1.5">
               {isOnline ? (
@@ -164,18 +218,24 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
             </div>
           </div>
 
-          {/* Screen Content: Either iOS Home Screen or Opened Unified Máy Tính App */}
-          <div className="relative flex-1 min-h-0">
+          {/* Screen Content: Either iOS Home Screen or Opened App */}
+          <div className={`relative flex-1 min-h-0 ${isLandscape ? 'pl-8 pr-2' : ''}`}>
             {/* iOS Home Screen */}
             <div
               aria-hidden={isOpenApp}
-              className={`absolute inset-0 flex flex-col justify-between overflow-y-auto ios-scroll px-5 pb-4 pt-3 transition-all duration-200 ${
+              className={`absolute inset-0 flex flex-col justify-between overflow-y-auto ios-scroll px-5 pb-3 pt-2 transition-all duration-200 ${
+                isLandscape ? 'pl-10 pr-4' : ''
+              } ${
                 isOpenApp
                   ? 'pointer-events-none scale-95 opacity-0'
                   : 'scale-100 opacity-100'
               }`}
             >
-              <div className="space-y-6">
+              <div
+                className={
+                  isLandscape ? 'grid grid-cols-[1fr_1.15fr] items-center gap-4 my-auto' : 'space-y-6'
+                }
+              >
                 {/* Interactive VND <-> USD iOS Widget */}
                 <div
                   role="button"
@@ -215,19 +275,18 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                   </div>
 
                   <p className="mt-1.5 text-[11px] text-zinc-600 dark:text-zinc-400">
-                    Gồm Cơ bản · Khoa học · Đổi đơn vị & VND/USD
+                    3 Tab: Cơ bản · Khoa học · Tiền tệ · Xoay ngang
                   </p>
                 </div>
 
                 {/* iOS App Grid */}
-                <div className="grid grid-cols-4 gap-x-3 gap-y-5">
-                  {/* Main Unified App Icon */}
+                <div className={`grid ${isLandscape ? 'grid-cols-5 gap-2.5' : 'grid-cols-4 gap-x-3 gap-y-5'}`}>
                   <button
                     type="button"
                     onClick={onOpenApp}
                     className="group flex flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[15px] bg-[#18181B] shadow-md ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-150 group-active:scale-90">
+                    <div className="flex h-[56px] w-[56px] items-center justify-center overflow-hidden rounded-[15px] bg-[#18181B] shadow-md ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-150 group-active:scale-90">
                       <img
                         src={iconSrc}
                         alt="Biểu tượng Máy Tính"
@@ -239,47 +298,57 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                     <span className="text-[11px] font-medium tracking-tight">Máy Tính</span>
                   </button>
 
-                  {/* Theme Toggle App Icon */}
+                  <button
+                    type="button"
+                    onClick={onToggleLandscape}
+                    className="group flex flex-col items-center gap-1.5 cursor-pointer"
+                  >
+                    <div className="flex h-[56px] w-[56px] items-center justify-center rounded-[15px] bg-sky-600 text-white shadow-md ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 group-active:scale-90">
+                      <RotateCw className="h-6 w-6" />
+                    </div>
+                    <span className="text-[11px] font-medium tracking-tight">
+                      {isLandscape ? 'Xoay dọc' : 'Xoay ngang'}
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={onToggleTheme}
                     className="group flex flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex h-[60px] w-[60px] items-center justify-center rounded-[15px] bg-white/85 dark:bg-zinc-800/90 text-zinc-900 dark:text-amber-300 shadow-md ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 group-active:scale-90">
-                      {isDark ? <Sun className="h-7 w-7" /> : <Moon className="h-7 w-7" />}
+                    <div className="flex h-[56px] w-[56px] items-center justify-center rounded-[15px] bg-white/85 dark:bg-zinc-800/90 text-zinc-900 dark:text-amber-300 shadow-md ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 group-active:scale-90">
+                      {isDark ? <Sun className="h-6 w-6" /> : <Moon className="h-6 w-6" />}
                     </div>
                     <span className="text-[11px] font-medium tracking-tight">
                       {isDark ? 'Nền Sáng' : 'Nền Tối'}
                     </span>
                   </button>
 
-                  {/* Fullscreen Mode Icon */}
                   <button
                     type="button"
                     onClick={onOpenFullscreen}
                     className="group flex flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex h-[60px] w-[60px] items-center justify-center rounded-[15px] bg-zinc-900 dark:bg-zinc-700 text-white shadow-md ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 group-active:scale-90">
-                      <Maximize2 className="h-6 w-6" />
+                    <div className="flex h-[56px] w-[56px] items-center justify-center rounded-[15px] bg-zinc-900 dark:bg-zinc-700 text-white shadow-md ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 group-active:scale-90">
+                      <Maximize2 className="h-5 w-5" />
                     </div>
                     <span className="text-[11px] font-medium tracking-tight">Toàn màn</span>
                   </button>
 
-                  {/* Install on Real iPhone Icon */}
                   <button
                     type="button"
                     onClick={onOpenInstallGuide}
                     className="group flex flex-col items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex h-[60px] w-[60px] items-center justify-center rounded-[15px] bg-[#EA7600] text-white shadow-md ring-1 ring-black/10 transition-transform duration-150 group-active:scale-90">
-                      <Smartphone className="h-7 w-7" />
+                    <div className="flex h-[56px] w-[56px] items-center justify-center rounded-[15px] bg-[#EA7600] text-white shadow-md ring-1 ring-black/10 transition-transform duration-150 group-active:scale-90">
+                      <Smartphone className="h-6 w-6" />
                     </div>
                     <span className="text-[11px] font-medium tracking-tight">Cài iPhone</span>
                   </button>
                 </div>
 
-                {/* Recent Calculation Card on Home Screen if any */}
-                {history.length > 0 && (
+                {/* Recent Calculation Card on Home Screen (Portrait) */}
+                {!isLandscape && history.length > 0 && (
                   <button
                     type="button"
                     onClick={onOpenApp}
@@ -301,62 +370,66 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
               </div>
 
               {/* iOS Bottom Glass Dock */}
-              <div className="space-y-3">
-                <div className="mx-auto flex items-center justify-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-90" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-30" />
+              {!isLandscape && (
+                <div className="space-y-3">
+                  <div className="mx-auto flex items-center justify-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-current opacity-90" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-current opacity-30" />
+                  </div>
+
+                  <div className="flex items-center justify-around rounded-[28px] border border-white/30 dark:border-white/10 bg-white/40 dark:bg-white/10 p-2.5 backdrop-blur-xl">
+                    <button
+                      type="button"
+                      onClick={onOpenApp}
+                      aria-label="Mở Máy Tính"
+                      className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-[14px] bg-[#18181B] shadow-md transition-transform active:scale-90 cursor-pointer"
+                    >
+                      <img
+                        src={iconSrc}
+                        alt="Máy Tính"
+                        referrerPolicy="no-referrer"
+                        onError={() => setIconSrc('/icon.svg')}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onToggleLandscape}
+                      aria-label="Xoay ngang dọc"
+                      className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-sky-600 text-white shadow-md transition-transform active:scale-90 cursor-pointer"
+                    >
+                      <RotateCw className="h-6 w-6" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onToggleTheme}
+                      aria-label="Đổi giao diện Sáng Tối"
+                      className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-white/85 dark:bg-zinc-800/90 text-zinc-900 dark:text-amber-300 shadow-md transition-transform active:scale-90 cursor-pointer"
+                    >
+                      {isDark ? <Sun className="h-6 w-6" /> : <Moon className="h-6 w-6" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onOpenInstallGuide}
+                      aria-label="Cài đặt lên iPhone"
+                      className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-[#EA7600] text-white shadow-md transition-transform active:scale-90 cursor-pointer"
+                    >
+                      <Smartphone className="h-6 w-6" />
+                    </button>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-around rounded-[28px] border border-white/30 dark:border-white/10 bg-white/40 dark:bg-white/10 p-2.5 backdrop-blur-xl">
-                  <button
-                    type="button"
-                    onClick={onOpenApp}
-                    aria-label="Mở Máy Tính"
-                    className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-[14px] bg-[#18181B] shadow-md transition-transform active:scale-90 cursor-pointer"
-                  >
-                    <img
-                      src={iconSrc}
-                      alt="Máy Tính"
-                      referrerPolicy="no-referrer"
-                      onError={() => setIconSrc('/icon.svg')}
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onToggleTheme}
-                    aria-label="Đổi giao diện Sáng Tối"
-                    className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-white/85 dark:bg-zinc-800/90 text-zinc-900 dark:text-amber-300 shadow-md transition-transform active:scale-90 cursor-pointer"
-                  >
-                    {isDark ? <Sun className="h-6 w-6" /> : <Moon className="h-6 w-6" />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenFullscreen}
-                    aria-label="Mở toàn màn hình"
-                    className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-zinc-900 dark:bg-zinc-700 text-white shadow-md transition-transform active:scale-90 cursor-pointer"
-                  >
-                    <Maximize2 className="h-5 w-5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenInstallGuide}
-                    aria-label="Cài đặt lên iPhone"
-                    className="flex h-[54px] w-[54px] items-center justify-center rounded-[14px] bg-[#EA7600] text-white shadow-md transition-transform active:scale-90 cursor-pointer"
-                  >
-                    <Smartphone className="h-6 w-6" />
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
 
             {/* Opened Unified Calculator App inside iOS */}
             <div
               aria-hidden={!isOpenApp}
               className={`absolute inset-0 transition-all duration-200 ${
+                isLandscape ? 'pl-8 pr-2' : ''
+              } ${
                 isOpenApp
                   ? 'scale-100 opacity-100'
                   : 'pointer-events-none scale-95 opacity-0'
@@ -372,6 +445,8 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
                 soundEnabled={soundEnabled}
                 onToggleSound={onToggleSound}
                 compact
+                isLandscape={isLandscape}
+                onToggleLandscape={onToggleLandscape}
                 keyboardActive={isOpenApp}
               />
             </div>
@@ -379,15 +454,15 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
 
           {/* iOS Home Indicator Bar */}
           <div
-            className={`relative z-20 flex h-6 shrink-0 items-center justify-center ${
-              isOpenApp ? 'bg-[#F5F5F7] dark:bg-black' : ''
-            }`}
+            className={`relative z-20 flex shrink-0 items-center justify-center ${
+              isLandscape ? 'h-4' : 'h-6'
+            } ${isOpenApp ? 'bg-[#F5F5F7] dark:bg-black' : ''}`}
           >
             <button
               type="button"
               onClick={isOpenApp ? onCloseApp : onOpenApp}
               aria-label={isOpenApp ? 'Về màn hình chính iOS' : 'Mở Máy Tính'}
-              className="flex h-6 w-36 items-center justify-center cursor-pointer group"
+              className="flex h-5 w-40 items-center justify-center cursor-pointer group"
             >
               <span
                 className={`h-1.5 w-28 rounded-full transition-all group-hover:w-32 ${
