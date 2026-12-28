@@ -1,5 +1,6 @@
 import React from 'react';
 import {Clock, Trash2} from 'lucide-react';
+import {formatExpressionGrouping} from '../utils/mathEngine';
 
 export interface HistoryItem {
   id: string;
@@ -81,7 +82,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
                     {formatTime(item.timestamp)}
                   </span>
                   <span className="truncate text-xs text-zinc-500 dark:text-zinc-400 font-mono-num">
-                    {item.expression} =
+                    {formatExpressionGrouping(item.expression)} =
                   </span>
                 </div>
                 <span className="mt-0.5 text-lg font-semibold text-zinc-950 dark:text-white font-mono-num">

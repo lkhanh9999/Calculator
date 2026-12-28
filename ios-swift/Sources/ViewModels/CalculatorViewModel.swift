@@ -128,7 +128,7 @@ final class CalculatorViewModel: ObservableObject {
     }
 
     private func formatLiveExpression(_ raw: String) -> String {
-        raw
+        MathEngine.formatExpressionGrouping(raw)
             .replacingOccurrences(of: "sqrt(", with: "√(")
             .replacingOccurrences(of: "cbrt(", with: "∛(")
             .replacingOccurrences(of: "asin(", with: "sin⁻¹(")
@@ -393,7 +393,14 @@ final class CalculatorViewModel: ObservableObject {
         do {
             let result = try MathEngine.evaluate(balanced, angleMode: angleMode)
             let formatted = MathEngine.formatNumber(result)
-            let rawResult = String(result)
+            let rawResult: String
+            if result == 0 {
+                rawResult = "0"
+            } else if result.isFinite && result.rounded() == result && abs(result) < 1e14 {
+                rawResult = String(format: "%.0f", result)
+            } else {
+                rawResult = String(result)
+            }
 
             evaluatedExpression = formatLiveExpression(balanced)
             expression = rawResult

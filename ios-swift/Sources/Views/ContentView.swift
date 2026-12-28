@@ -152,7 +152,7 @@ struct ContentView: View {
                         .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundColor(.primary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.45)
+                        .minimumScaleFactor(0.32)
                 }
             }
             .padding(.horizontal, 12)
@@ -319,7 +319,7 @@ struct ContentView: View {
                 .font(.system(size: compact ? 42 : (vm.activeTab == .scientific ? 50 : 64), weight: .semibold, design: .rounded))
                 .foregroundColor(.primary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.42)
+                .minimumScaleFactor(0.28)
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             Group {

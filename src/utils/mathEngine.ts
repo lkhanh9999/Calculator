@@ -51,14 +51,67 @@ export function formatNumber(num: number): string {
   if (cleaned === 0) return '0';
 
   const abs = Math.abs(cleaned);
-  if (abs >= 1e12 || (abs > 0 && abs < 1e-7)) {
+  if (abs >= 1e14 || (abs > 0 && abs < 1e-7)) {
     return cleaned.toExponential(6).replace(/\.?0+e/, 'e');
   }
 
   const str = String(cleaned);
+  if (str.includes('e') || str.includes('E')) return str;
   const [intPart, decPart] = str.split('.');
   const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+}
+
+export function formatExpressionGrouping(raw: string): string {
+  const clean = raw.replace(/,/g, '');
+  let result = '';
+  let i = 0;
+
+  while (i < clean.length) {
+    const ch = clean[i];
+    if (ch >= '0' && ch <= '9') {
+      let intDigits = '';
+      while (i < clean.length && clean[i] >= '0' && clean[i] <= '9') {
+        intDigits += clean[i];
+        i++;
+      }
+      result += intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+      if (i < clean.length && clean[i] === '.') {
+        result += '.';
+        i++;
+        while (i < clean.length && clean[i] >= '0' && clean[i] <= '9') {
+          result += clean[i];
+          i++;
+        }
+      }
+
+      if (i < clean.length && (clean[i] === 'e' || clean[i] === 'E')) {
+        const next = clean[i + 1];
+        const nextAfterSign = clean[i + 2];
+        const isSciExp =
+          (next >= '0' && next <= '9') ||
+          ((next === '+' || next === '-') && nextAfterSign >= '0' && nextAfterSign <= '9');
+        if (isSciExp) {
+          result += clean[i];
+          i++;
+          if (i < clean.length && (clean[i] === '+' || clean[i] === '-')) {
+            result += clean[i];
+            i++;
+          }
+          while (i < clean.length && clean[i] >= '0' && clean[i] <= '9') {
+            result += clean[i];
+            i++;
+          }
+        }
+      }
+    } else {
+      result += ch;
+      i++;
+    }
+  }
+
+  return result;
 }
 
 export function tokenizeExpression(raw: string): Token[] {

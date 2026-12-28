@@ -34,7 +34,7 @@ struct HistorySheetView: View {
                                         .foregroundColor(.secondary)
                                     Spacer()
                                     VStack(alignment: .trailing, spacing: 2) {
-                                        Text("\(item.expression) =")
+                                        Text("\(MathEngine.formatExpressionGrouping(item.expression)) =")
                                             .font(.system(size: 13, design: .monospaced))
                                             .foregroundColor(.secondary)
                                             .lineLimit(1)

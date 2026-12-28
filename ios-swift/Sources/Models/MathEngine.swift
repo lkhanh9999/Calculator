@@ -75,12 +75,15 @@ enum MathEngine {
         if cleaned == 0 { return "0" }
 
         let absVal = abs(cleaned)
-        if absVal >= 1e12 || (absVal > 0 && absVal < 1e-7) {
+        if absVal >= 1e14 || (absVal > 0 && absVal < 1e-7) {
             let expStr = String(format: "%.6e", cleaned)
             return expStr.replacingOccurrences(of: "\\.?0+e", with: "e", options: .regularExpression)
         }
 
-        let str = String(format: "%.12g", cleaned)
+        let str = String(format: "%.14g", cleaned)
+        if str.contains("e") || str.contains("E") {
+            return str
+        }
         let parts = str.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
         let intPart = String(parts[0])
         let groupedInt = formatIntegerGrouping(intPart)
@@ -102,6 +105,65 @@ enum MathEngine {
         }
         let grouped = String(result.reversed())
         return isNegative ? "-\(grouped)" : grouped
+    }
+
+    static func formatExpressionGrouping(_ raw: String) -> String {
+        let clean = raw.replacingOccurrences(of: ",", with: "")
+        let chars = Array(clean)
+        var result = ""
+        var i = 0
+
+        while i < chars.count {
+            let ch = chars[i]
+            if ch.isNumber && ch.isASCII {
+                var intDigits = ""
+                while i < chars.count && chars[i].isNumber && chars[i].isASCII {
+                    intDigits.append(chars[i])
+                    i += 1
+                }
+                result.append(formatIntegerGrouping(intDigits))
+
+                if i < chars.count && chars[i] == "." {
+                    result.append(".")
+                    i += 1
+                    while i < chars.count && chars[i].isNumber && chars[i].isASCII {
+                        result.append(chars[i])
+                        i += 1
+                    }
+                }
+
+                if i < chars.count && (chars[i] == "e" || chars[i] == "E") {
+                    let nextIdx = i + 1
+                    let isSciExp: Bool
+                    if nextIdx < chars.count && chars[nextIdx].isNumber && chars[nextIdx].isASCII {
+                        isSciExp = true
+                    } else if nextIdx + 1 < chars.count &&
+                              (chars[nextIdx] == "+" || chars[nextIdx] == "-") &&
+                              chars[nextIdx + 1].isNumber && chars[nextIdx + 1].isASCII {
+                        isSciExp = true
+                    } else {
+                        isSciExp = false
+                    }
+
+                    if isSciExp {
+                        result.append(chars[i])
+                        i += 1
+                        if i < chars.count && (chars[i] == "+" || chars[i] == "-") {
+                            result.append(chars[i])
+                            i += 1
+                        }
+                        while i < chars.count && chars[i].isNumber && chars[i].isASCII {
+                            result.append(chars[i])
+                            i += 1
+                        }
+                    }
+                }
+            } else {
+                result.append(ch)
+                i += 1
+            }
+        }
+        return result
     }
 
     private static func factorial(_ n: Double) -> Double {

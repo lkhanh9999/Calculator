@@ -13,14 +13,19 @@ import {CurrencyPickerSheet} from './CurrencyPickerSheet';
 import {CurrencyPickerRequest, CurrencyTabView} from './CurrencyTabView';
 import {HistoryItem, HistoryPanel} from './HistoryPanel';
 import {playTapFeedback} from '../utils/hapticAudio';
-import {AngleMode, evaluateExpression, formatNumber} from '../utils/mathEngine';
+import {
+  AngleMode,
+  evaluateExpression,
+  formatExpressionGrouping,
+  formatNumber,
+} from '../utils/mathEngine';
 
 const TAB_STORAGE_KEY = 'ios_calc_tab_v1';
 const OPERATORS = new Set(['+', '−', '×', '÷', '^']);
 
 function formatLiveDisplay(expr: string): string {
   if (!expr) return '0';
-  return expr
+  return formatExpressionGrouping(expr)
     .replace(/sqrt\(/g, '√(')
     .replace(/cbrt\(/g, '∛(')
     .replace(/asin\(/g, 'sin⁻¹(')
@@ -560,7 +565,8 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     if (len <= 8) return 'text-5xl sm:text-6xl';
     if (len <= 13) return 'text-4xl sm:text-5xl';
     if (len <= 19) return 'text-3xl sm:text-4xl';
-    return 'text-2xl sm:text-3xl';
+    if (len <= 25) return 'text-2xl sm:text-3xl';
+    return 'text-xl sm:text-2xl';
   }, [displayText, compact, isLandscape, activeTab]);
 
   const handleCopyDisplay = async () => {
