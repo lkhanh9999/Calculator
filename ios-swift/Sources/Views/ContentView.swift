@@ -233,6 +233,9 @@ struct ContentView: View {
             HStack(spacing: 5) {
                 Button {
                     vm.soundEnabled.toggle()
+                    if vm.soundEnabled {
+                        vm.playFeedback()
+                    }
                 } label: {
                     Image(systemName: vm.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                         .font(.system(size: 14, weight: .semibold))

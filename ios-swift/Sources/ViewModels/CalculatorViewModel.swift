@@ -1,4 +1,3 @@
-import AudioToolbox
 import Foundation
 import UIKit
 
@@ -51,7 +50,12 @@ final class CalculatorViewModel: ObservableObject {
         if UserDefaults.standard.object(forKey: "ios_swift_sound_v1") == nil { return true }
         return UserDefaults.standard.bool(forKey: "ios_swift_sound_v1")
     }() {
-        didSet { UserDefaults.standard.set(soundEnabled, forKey: "ios_swift_sound_v1") }
+        didSet {
+            UserDefaults.standard.set(soundEnabled, forKey: "ios_swift_sound_v1")
+            if soundEnabled {
+                KeySoundPlayer.shared.prepare()
+            }
+        }
     }
 
     @Published var isDarkMode: Bool = {
@@ -87,6 +91,9 @@ final class CalculatorViewModel: ObservableObject {
         }
         lightImpact.prepare()
         mediumImpact.prepare()
+        if soundEnabled {
+            KeySoundPlayer.shared.prepare()
+        }
         if fxPayload == nil {
             Task { await refreshRates() }
         }
@@ -102,11 +109,13 @@ final class CalculatorViewModel: ObservableObject {
     func playFeedback(heavy: Bool = false) {
         if heavy {
             mediumImpact.impactOccurred()
+            mediumImpact.prepare()
         } else {
             lightImpact.impactOccurred()
+            lightImpact.prepare()
         }
         if soundEnabled {
-            AudioServicesPlaySystemSound(1104)
+            KeySoundPlayer.shared.play(heavy: heavy)
         }
     }
 
