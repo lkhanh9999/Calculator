@@ -63,7 +63,7 @@ struct CurrencyTabView: View {
                         Button {
                             vm.switchConverterCategory(category)
                         } label: {
-                            Text(category == .currency ? "Tiền tệ (\(allCurrencies.count))" : category.label)
+                            Text(category == .currency ? "Tiền tệ" : category.label)
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(vm.converterCategory == category ? .white : .primary)
                                 .padding(.horizontal, 11)

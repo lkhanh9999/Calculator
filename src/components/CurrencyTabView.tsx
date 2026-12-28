@@ -230,7 +230,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
               : 'bg-zinc-200/80 dark:bg-[#242426] text-zinc-700 dark:text-zinc-300'
           }`}
         >
-          Tiền tệ ({allWorldCurrencies.length})
+          Tiền tệ
         </button>
         {UNIT_CATEGORIES.map((cat) => (
           <button
