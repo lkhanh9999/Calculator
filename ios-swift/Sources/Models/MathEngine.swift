@@ -88,7 +88,7 @@ enum MathEngine {
         let intPart = String(parts[0])
         let groupedInt = formatIntegerGrouping(intPart)
         if parts.count == 2 {
-            return "\(groupedInt).\(parts[1])"
+            return "\(groupedInt),\(parts[1])"
         }
         return groupedInt
     }
@@ -99,12 +99,47 @@ enum MathEngine {
         var result = ""
         for (index, ch) in digits.reversed().enumerated() {
             if index > 0 && index % 3 == 0 {
-                result.append(",")
+                result.append(".")
             }
             result.append(ch)
         }
         let grouped = String(result.reversed())
         return isNegative ? "-\(grouped)" : grouped
+    }
+
+    static func unformatDisplayNumber(_ display: String) -> String {
+        display
+            .replacingOccurrences(of: ".", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+    }
+
+    static func parseStoredResult(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.contains(".") && trimmed.contains(",") {
+            if let lastComma = trimmed.lastIndex(of: ","),
+               let lastDot = trimmed.lastIndex(of: "."),
+               lastComma > lastDot {
+                return trimmed
+                    .replacingOccurrences(of: ".", with: "")
+                    .replacingOccurrences(of: ",", with: ".")
+            }
+            return trimmed.replacingOccurrences(of: ",", with: "")
+        }
+        if trimmed.contains(",") {
+            if trimmed.range(of: "^-?[0-9]{1,3}(,[0-9]{3})+$", options: .regularExpression) != nil {
+                return trimmed.replacingOccurrences(of: ",", with: "")
+            }
+            return trimmed.replacingOccurrences(of: ",", with: ".")
+        }
+        return trimmed
+    }
+
+    static func formatStoredResult(_ raw: String) -> String {
+        let canonical = parseStoredResult(raw)
+        if let num = Double(canonical) {
+            return formatNumber(num)
+        }
+        return raw
     }
 
     static func formatExpressionGrouping(_ raw: String) -> String {
@@ -124,7 +159,7 @@ enum MathEngine {
                 result.append(formatIntegerGrouping(intDigits))
 
                 if i < chars.count && chars[i] == "." {
-                    result.append(".")
+                    result.append(",")
                     i += 1
                     while i < chars.count && chars[i].isNumber && chars[i].isASCII {
                         result.append(chars[i])

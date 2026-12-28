@@ -18,10 +18,22 @@ import {
   evaluateExpression,
   formatExpressionGrouping,
   formatNumber,
+  parseStoredResult,
+  unformatDisplayNumber,
 } from '../utils/mathEngine';
 
 const TAB_STORAGE_KEY = 'ios_calc_tab_v1';
 const OPERATORS = new Set(['+', '−', '×', '÷', '^']);
+
+function formatSymbolsOnly(expr: string): string {
+  return expr
+    .replace(/,/g, '')
+    .replace(/sqrt\(/g, '√(')
+    .replace(/cbrt\(/g, '∛(')
+    .replace(/asin\(/g, 'sin⁻¹(')
+    .replace(/acos\(/g, 'cos⁻¹(')
+    .replace(/atan\(/g, 'tan⁻¹(');
+}
 
 function formatLiveDisplay(expr: string): string {
   if (!expr) return '0';
@@ -102,9 +114,9 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
 
   useEffect(() => {
     if (!selectedHistoryItem) return;
-    const clean = selectedHistoryItem.result.replace(/,/g, '');
+    const clean = parseStoredResult(selectedHistoryItem.result);
     setExpression(clean);
-    setEvaluatedExpr(selectedHistoryItem.expression);
+    setEvaluatedExpr(formatLiveDisplay(selectedHistoryItem.expression));
     setJustEvaluated(true);
     setErrorMsg(null);
     if (activeTab === 'convert') {
@@ -415,9 +427,9 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
         opens > closes ? `${cleanInput}${')'.repeat(opens - closes)}` : cleanInput;
 
       const value = evaluateExpression(balanced, angleMode);
-      const formatted = formatNumber(value);
       const rawResult = String(value);
 
+      const symbolExpr = formatSymbolsOnly(balanced);
       setEvaluatedExpr(formatLiveDisplay(balanced));
       setExpression(rawResult);
       setJustEvaluated(true);
@@ -426,8 +438,8 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
       if (balanced !== rawResult) {
         onAddHistory({
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          expression: formatLiveDisplay(balanced),
-          result: formatted,
+          expression: symbolExpr,
+          result: rawResult,
           timestamp: Date.now(),
         });
       }
@@ -536,8 +548,8 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     }
     if (/^-?[0-9]+(\.[0-9]*)?$/.test(expression)) {
       const [intPart, decPart] = expression.split('.');
-      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
     }
     return formatLiveDisplay(expression);
   }, [expression, justEvaluated]);
@@ -571,7 +583,7 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
 
   const handleCopyDisplay = async () => {
     try {
-      await navigator.clipboard.writeText(displayText.replace(/,/g, ''));
+      await navigator.clipboard.writeText(unformatDisplayNumber(displayText));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -971,9 +983,9 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
                 items={history}
                 onSelectResult={(item) => {
                   tap('digit');
-                  const clean = item.result.replace(/,/g, '');
+                  const clean = parseStoredResult(item.result);
                   setExpression(clean);
-                  setEvaluatedExpr(item.expression);
+                  setEvaluatedExpr(formatLiveDisplay(item.expression));
                   setJustEvaluated(true);
                   setErrorMsg(null);
                   if (activeTab === 'convert') {

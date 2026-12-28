@@ -18,7 +18,7 @@ import {
   getCachedExchangeRates,
   getCurrencyInfo,
 } from '../utils/currencyService';
-import {formatNumber} from '../utils/mathEngine';
+import {formatNumber, parseStoredResult, unformatDisplayNumber} from '../utils/mathEngine';
 import {convertUnitValue, UNIT_CATEGORIES, UnitCategoryId} from '../utils/unitConverter';
 
 type ConverterCategoryId = 'currency' | UnitCategoryId;
@@ -42,9 +42,9 @@ function formatInputWithCommas(raw: string): string {
   const negative = raw.startsWith('-');
   const unsigned = negative ? raw.slice(1) : raw;
   const [intPart, decPart] = unsigned.split('.');
-  const formattedInt = (intPart || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const formattedInt = (intPart || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const prefix = negative ? '-' : '';
-  return decPart !== undefined ? `${prefix}${formattedInt}.${decPart}` : `${prefix}${formattedInt}`;
+  return decPart !== undefined ? `${prefix}${formattedInt},${decPart}` : `${prefix}${formattedInt}`;
 }
 
 export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
@@ -121,7 +121,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
   };
 
   const customRateNumber = useMemo(() => {
-    const parsed = Number(customRateInput.replace(/,/g, ''));
+    const parsed = Number(parseStoredResult(customRateInput));
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }, [customRateInput]);
 
@@ -194,7 +194,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
   const handleCopy = async () => {
     if (convertedValue === '—') return;
     try {
-      await navigator.clipboard.writeText(convertedValue.replace(/,/g, ''));
+      await navigator.clipboard.writeText(unformatDisplayNumber(convertedValue));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -513,7 +513,7 @@ export const CurrencyTabView: React.FC<CurrencyTabViewProps> = ({
           onClick={() => handleKeyPress('.')}
           className={`flex ${keyHeight} items-center justify-center rounded-2xl bg-white dark:bg-[#2C2C2E] text-xl font-medium text-zinc-950 dark:text-white shadow-xs transition-all duration-100 active:scale-[0.95] hover:bg-zinc-100 dark:hover:bg-[#3A3A3C] font-mono-num cursor-pointer`}
         >
-          .
+          ,
         </button>
       </div>
 

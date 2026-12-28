@@ -120,11 +120,20 @@ final class CalculatorViewModel: ObservableObject {
             let parts = expression.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
             let grouped = MathEngine.formatIntegerGrouping(String(parts[0]))
             if parts.count == 2 {
-                return "\(grouped).\(parts[1])"
+                return "\(grouped),\(parts[1])"
             }
             return grouped
         }
         return formatLiveExpression(expression)
+    }
+
+    private func formatSymbolsOnly(_ raw: String) -> String {
+        raw.replacingOccurrences(of: ",", with: "")
+            .replacingOccurrences(of: "sqrt(", with: "√(")
+            .replacingOccurrences(of: "cbrt(", with: "∛(")
+            .replacingOccurrences(of: "asin(", with: "sin⁻¹(")
+            .replacingOccurrences(of: "acos(", with: "cos⁻¹(")
+            .replacingOccurrences(of: "atan(", with: "tan⁻¹(")
     }
 
     private func formatLiveExpression(_ raw: String) -> String {
@@ -392,7 +401,6 @@ final class CalculatorViewModel: ObservableObject {
         let balanced = balanceParens(clean)
         do {
             let result = try MathEngine.evaluate(balanced, angleMode: angleMode)
-            let formatted = MathEngine.formatNumber(result)
             let rawResult: String
             if result == 0 {
                 rawResult = "0"
@@ -402,6 +410,7 @@ final class CalculatorViewModel: ObservableObject {
                 rawResult = String(result)
             }
 
+            let symbolExpr = formatSymbolsOnly(balanced)
             evaluatedExpression = formatLiveExpression(balanced)
             expression = rawResult
             justEvaluated = true
@@ -409,8 +418,8 @@ final class CalculatorViewModel: ObservableObject {
 
             if balanced != rawResult {
                 let item = HistoryItem(
-                    expression: formatLiveExpression(balanced),
-                    result: formatted
+                    expression: symbolExpr,
+                    result: rawResult
                 )
                 history.insert(item, at: 0)
                 if history.count > 60 {
@@ -453,7 +462,7 @@ final class CalculatorViewModel: ObservableObject {
     }
 
     func copyDisplay() {
-        UIPasteboard.general.string = displayText.replacingOccurrences(of: ",", with: "")
+        UIPasteboard.general.string = MathEngine.unformatDisplayNumber(displayText)
         copiedDisplay = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.copiedDisplay = false
@@ -462,8 +471,8 @@ final class CalculatorViewModel: ObservableObject {
 
     func selectHistoryItem(_ item: HistoryItem) {
         playFeedback()
-        expression = item.result.replacingOccurrences(of: ",", with: "")
-        evaluatedExpression = item.expression
+        expression = MathEngine.parseStoredResult(item.result)
+        evaluatedExpression = formatLiveExpression(item.expression)
         justEvaluated = true
         errorMessage = nil
         if activeTab == .currency {
@@ -499,13 +508,13 @@ final class CalculatorViewModel: ObservableObject {
         let grouped = MathEngine.formatIntegerGrouping(intPart.isEmpty ? "0" : intPart)
         let prefix = isNeg ? "-" : ""
         if parts.count == 2 {
-            return "\(prefix)\(grouped).\(parts[1])"
+            return "\(prefix)\(grouped),\(parts[1])"
         }
         return "\(prefix)\(grouped)"
     }
 
     var customRateValue: Double? {
-        let cleaned = customRateText.replacingOccurrences(of: ",", with: "")
+        let cleaned = MathEngine.parseStoredResult(customRateText)
         guard let v = Double(cleaned), v > 0, v.isFinite else { return nil }
         return v
     }
@@ -625,7 +634,7 @@ final class CalculatorViewModel: ObservableObject {
 
     func copyConvertedResult() {
         guard convertedOutputDisplay != "—" else { return }
-        UIPasteboard.general.string = convertedOutputDisplay.replacingOccurrences(of: ",", with: "")
+        UIPasteboard.general.string = MathEngine.unformatDisplayNumber(convertedOutputDisplay)
         copiedConverted = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.copiedConverted = false

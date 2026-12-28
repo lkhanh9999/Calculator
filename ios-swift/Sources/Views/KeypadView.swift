@@ -95,7 +95,7 @@ struct KeypadView: View {
                 sciButton("log₁₀") { vm.inputFunction("log") }
                 digitActionButton("±") { vm.toggleSign() }
                 digitButton("0")
-                digitActionButton(".") { vm.inputDecimal() }
+                digitActionButton(",") { vm.inputDecimal() }
                 equalsButton()
             }
         } else {
@@ -179,7 +179,7 @@ struct KeypadView: View {
 
                     digitActionButton("±") { vm.toggleSign() }
                     digitButton("0")
-                    digitActionButton(".") { vm.inputDecimal() }
+                    digitActionButton(",") { vm.inputDecimal() }
                     equalsButton()
                 }
             }

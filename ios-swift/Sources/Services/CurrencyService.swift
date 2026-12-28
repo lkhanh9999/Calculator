@@ -294,7 +294,9 @@ enum CurrencyService {
         let decimals = zeroDecimalCodes.contains(currencyCode) ? 0 : 4
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale(identifier: "vi_VN")
+        formatter.groupingSeparator = "."
+        formatter.decimalSeparator = ","
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = decimals
 

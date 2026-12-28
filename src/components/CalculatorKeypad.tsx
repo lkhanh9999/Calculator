@@ -124,7 +124,7 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
 
         <button type="button" onClick={onToggleSign} aria-label="Đổi dấu" className={lDigit}>±</button>
         <button type="button" onClick={() => onDigit('0')} className={lDigit}>0</button>
-        <button type="button" onClick={onDecimal} className={lDigit}>.</button>
+        <button type="button" onClick={onDecimal} className={lDigit}>,</button>
         <button type="button" onClick={onEquals} aria-label="Tính kết quả" className={`flex ${h} items-center justify-center rounded-full bg-[#EA7600] text-lg sm:text-xl font-semibold text-white transition-all duration-100 active:scale-[0.94] hover:brightness-110 select-none cursor-pointer`}>=</button>
       </div>
     );
@@ -212,7 +212,7 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
 
         <button type="button" onClick={onToggleSign} aria-label="Đổi dấu âm dương" className={digitBtnClass}>±</button>
         <button type="button" onClick={() => onDigit('0')} className={digitBtnClass}>0</button>
-        <button type="button" onClick={onDecimal} className={digitBtnClass}>.</button>
+        <button type="button" onClick={onDecimal} className={digitBtnClass}>,</button>
         <button type="button" onClick={onEquals} aria-label="Tính kết quả" className={`flex ${keyHeight} items-center justify-center rounded-full bg-[#EA7600] ${isLandscape ? 'text-xl' : 'text-2xl sm:text-3xl'} font-semibold text-white transition-all duration-100 active:scale-[0.94] hover:brightness-110 select-none cursor-pointer`}>=</button>
       </div>
     </div>

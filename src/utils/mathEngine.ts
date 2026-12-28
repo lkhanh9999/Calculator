@@ -58,8 +58,35 @@ export function formatNumber(num: number): string {
   const str = String(cleaned);
   if (str.includes('e') || str.includes('E')) return str;
   const [intPart, decPart] = str.split('.');
-  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
+}
+
+export function unformatDisplayNumber(display: string): string {
+  return display.replace(/\./g, '').replace(/,/g, '.');
+}
+
+export function parseStoredResult(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.includes('.') && trimmed.includes(',')) {
+    if (trimmed.lastIndexOf(',') > trimmed.lastIndexOf('.')) {
+      return trimmed.replace(/\./g, '').replace(/,/g, '.');
+    }
+    return trimmed.replace(/,/g, '');
+  }
+  if (trimmed.includes(',')) {
+    if (/^-?\d{1,3}(,\d{3})+$/.test(trimmed)) {
+      return trimmed.replace(/,/g, '');
+    }
+    return trimmed.replace(/,/g, '.');
+  }
+  return trimmed;
+}
+
+export function formatStoredResult(raw: string): string {
+  const canonical = parseStoredResult(raw);
+  const n = Number(canonical);
+  return Number.isNaN(n) ? raw : formatNumber(n);
 }
 
 export function formatExpressionGrouping(raw: string): string {
@@ -75,10 +102,10 @@ export function formatExpressionGrouping(raw: string): string {
         intDigits += clean[i];
         i++;
       }
-      result += intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      result += intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
       if (i < clean.length && clean[i] === '.') {
-        result += '.';
+        result += ',';
         i++;
         while (i < clean.length && clean[i] >= '0' && clean[i] <= '9') {
           result += clean[i];

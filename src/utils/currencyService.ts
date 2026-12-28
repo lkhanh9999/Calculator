@@ -343,12 +343,12 @@ export function formatCurrencyResult(value: number, currencyCode: string): strin
   const decimals = ZERO_DECIMAL_CURRENCIES.has(currencyCode) ? 0 : 4;
   const rounded = Number(value.toFixed(decimals));
   if (rounded === 0 && value > 0) {
-    return value.toLocaleString('en-US', {
+    return value.toLocaleString('vi-VN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     });
   }
-  return rounded.toLocaleString('en-US', {
+  return rounded.toLocaleString('vi-VN', {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   });

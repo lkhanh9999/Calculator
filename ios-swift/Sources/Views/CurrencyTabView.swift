@@ -254,7 +254,7 @@ struct CurrencyTabView: View {
                 }
 
                 converterButton("0", height: keyHeight) { vm.converterKeyPress("0") }
-                converterButton(".", height: keyHeight) { vm.converterKeyPress(".") }
+                converterButton(",", height: keyHeight) { vm.converterKeyPress(".") }
             }
 
             // Balanced 50/50 Bottom Action Row: AC | Xóa lùi

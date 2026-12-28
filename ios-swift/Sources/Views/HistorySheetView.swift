@@ -38,7 +38,7 @@ struct HistorySheetView: View {
                                             .font(.system(size: 13, design: .monospaced))
                                             .foregroundColor(.secondary)
                                             .lineLimit(1)
-                                        Text(item.result)
+                                        Text(MathEngine.formatStoredResult(item.result))
                                             .font(.system(size: 20, weight: .semibold, design: .monospaced))
                                             .foregroundColor(.primary)
                                     }
