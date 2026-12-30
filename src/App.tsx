@@ -119,6 +119,16 @@ export default function App() {
     setHistory((prev) => [item, ...prev].slice(0, 60));
   }, []);
 
+  const handleUpdateHistory = useCallback((updated: HistoryItem) => {
+    setHistory((prev) => {
+      const idx = prev.findIndex((item) => item.id === updated.id);
+      if (idx === -1) return [updated, ...prev].slice(0, 60);
+      const next = [...prev];
+      next[idx] = updated;
+      return next;
+    });
+  }, []);
+
   const handleClearHistory = useCallback(() => {
     setHistory([]);
   }, []);
@@ -216,6 +226,7 @@ export default function App() {
             <CalculatorAppView
               history={history}
               onAddHistory={handleAddHistory}
+              onUpdateHistory={handleUpdateHistory}
               onClearHistory={handleClearHistory}
               onDeleteHistoryItem={handleDeleteHistoryItem}
               selectedHistoryItem={selectedHistoryItem}
@@ -263,6 +274,7 @@ export default function App() {
               onToggleSound={() => setSoundEnabled((s) => !s)}
               history={history}
               onAddHistory={handleAddHistory}
+              onUpdateHistory={handleUpdateHistory}
               onClearHistory={handleClearHistory}
               onDeleteHistoryItem={handleDeleteHistoryItem}
               selectedHistoryItem={selectedHistoryItem}

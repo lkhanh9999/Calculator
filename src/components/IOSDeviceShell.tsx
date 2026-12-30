@@ -35,6 +35,7 @@ interface IOSDeviceShellProps {
   onToggleSound: () => void;
   history: HistoryItem[];
   onAddHistory: (item: HistoryItem) => void;
+  onUpdateHistory: (item: HistoryItem) => void;
   onClearHistory: () => void;
   onDeleteHistoryItem: (id: string) => void;
   selectedHistoryItem: HistoryItem | null;
@@ -55,6 +56,7 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
   onToggleSound,
   history,
   onAddHistory,
+  onUpdateHistory,
   onClearHistory,
   onDeleteHistoryItem,
   selectedHistoryItem,
@@ -353,6 +355,7 @@ export const IOSDeviceShell: React.FC<IOSDeviceShellProps> = ({
               <CalculatorAppView
                 history={history}
                 onAddHistory={onAddHistory}
+                onUpdateHistory={onUpdateHistory}
                 onClearHistory={onClearHistory}
                 onDeleteHistoryItem={onDeleteHistoryItem}
                 selectedHistoryItem={selectedHistoryItem}

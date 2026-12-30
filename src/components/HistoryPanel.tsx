@@ -77,11 +77,11 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
                 onClick={() => onSelectResult(item)}
                 className="flex min-h-[48px] flex-1 flex-col items-end justify-center rounded-xl px-3 py-2 text-right transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800/70 active:bg-zinc-200 dark:active:bg-zinc-800 cursor-pointer"
               >
-                <div className="flex w-full items-center justify-between gap-3">
-                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono-num">
+                <div className="flex w-full items-start justify-between gap-3">
+                  <span className="shrink-0 pt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500 font-mono-num">
                     {formatTime(item.timestamp)}
                   </span>
-                  <span className="truncate text-xs text-zinc-500 dark:text-zinc-400 font-mono-num">
+                  <span className="min-w-0 break-all text-right text-xs leading-snug text-zinc-500 dark:text-zinc-400 font-mono-num">
                     {formatExpressionGrouping(item.expression)} =
                   </span>
                 </div>

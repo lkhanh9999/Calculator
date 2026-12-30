@@ -83,6 +83,9 @@ final class CalculatorViewModel: ObservableObject {
     private let operators: Set<Character> = ["+", "−", "×", "÷", "^"]
     private let lightImpact = UIImpactFeedbackGenerator(style: .light)
     private let mediumImpact = UIImpactFeedbackGenerator(style: .medium)
+    private var activeHistoryId: UUID? = nil
+    private var activeChainExpression: String = ""
+    private var activeChainResult: String = ""
 
     init() {
         if let data = UserDefaults.standard.data(forKey: historyKey),
@@ -257,6 +260,9 @@ final class CalculatorViewModel: ObservableObject {
         evaluatedExpression = ""
         justEvaluated = false
         errorMessage = nil
+        activeHistoryId = nil
+        activeChainExpression = ""
+        activeChainResult = ""
     }
 
     func backspace() {
@@ -426,19 +432,76 @@ final class CalculatorViewModel: ObservableObject {
             errorMessage = nil
 
             if balanced != rawResult {
-                let item = HistoryItem(
-                    expression: symbolExpr,
-                    result: rawResult
-                )
-                history.insert(item, at: 0)
-                if history.count > 60 {
-                    history = Array(history.prefix(60))
+                if let activeId = activeHistoryId,
+                   let first = history.first,
+                   first.id == activeId {
+                    let mergedExpr = mergeChainedExpression(
+                        prevExpr: activeChainExpression,
+                        prevResult: activeChainResult,
+                        currentExpr: symbolExpr
+                    )
+                    let updated = HistoryItem(
+                        id: activeId,
+                        expression: mergedExpr,
+                        result: rawResult
+                    )
+                    history[0] = updated
+                    activeChainExpression = mergedExpr
+                    activeChainResult = rawResult
+                } else {
+                    let item = HistoryItem(
+                        expression: symbolExpr,
+                        result: rawResult
+                    )
+                    history.insert(item, at: 0)
+                    if history.count > 60 {
+                        history = Array(history.prefix(60))
+                    }
+                    activeHistoryId = item.id
+                    activeChainExpression = symbolExpr
+                    activeChainResult = rawResult
                 }
                 saveHistory()
             }
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func hasTopLevelAddSub(_ expr: String) -> Bool {
+        var depth = 0
+        for (idx, ch) in expr.enumerated() {
+            if ch == "(" {
+                depth += 1
+            } else if ch == ")" {
+                depth = max(0, depth - 1)
+            } else if depth == 0 && idx > 0 && (ch == "+" || ch == "−" || ch == "-") {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func mergeChainedExpression(prevExpr: String, prevResult: String, currentExpr: String) -> String {
+        guard !prevExpr.isEmpty,
+              !prevResult.isEmpty,
+              currentExpr.hasPrefix(prevResult),
+              currentExpr.count > prevResult.count else {
+            return currentExpr
+        }
+        let suffix = String(currentExpr.dropFirst(prevResult.count))
+        guard let firstChar = suffix.first else {
+            return currentExpr
+        }
+        let continuationChars: Set<Character> = ["+", "−", "-", "×", "÷", "^", "!", "%"]
+        guard continuationChars.contains(firstChar) else {
+            return currentExpr
+        }
+        let highPrecedence: Set<Character> = ["×", "÷", "^", "!", "%"]
+        if highPrecedence.contains(firstChar) && hasTopLevelAddSub(prevExpr) {
+            return "(\(prevExpr))\(suffix)"
+        }
+        return "\(prevExpr)\(suffix)"
     }
 
     func memoryAction(_ action: String) {
@@ -484,17 +547,28 @@ final class CalculatorViewModel: ObservableObject {
         evaluatedExpression = formatLiveExpression(item.expression)
         justEvaluated = true
         errorMessage = nil
+        activeHistoryId = nil
+        activeChainExpression = ""
+        activeChainResult = ""
         if activeTab == .currency {
             activeTab = .basic
         }
     }
 
     func deleteHistoryItem(_ item: HistoryItem) {
+        if item.id == activeHistoryId {
+            activeHistoryId = nil
+            activeChainExpression = ""
+            activeChainResult = ""
+        }
         history.removeAll { $0.id == item.id }
         saveHistory()
     }
 
     func clearHistory() {
+        activeHistoryId = nil
+        activeChainExpression = ""
+        activeChainResult = ""
         history.removeAll()
         saveHistory()
     }

@@ -45,9 +45,45 @@ function formatLiveDisplay(expr: string): string {
     .replace(/atan\(/g, 'tan⁻¹(');
 }
 
+function hasTopLevelAddSub(expr: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && i > 0 && (ch === '+' || ch === '−' || ch === '-')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function mergeChainedExpression(
+  prevExpr: string,
+  prevResult: string,
+  currentExpr: string,
+): string {
+  if (!prevExpr || !prevResult || !currentExpr.startsWith(prevResult)) {
+    return currentExpr;
+  }
+  if (currentExpr.length <= prevResult.length) {
+    return currentExpr;
+  }
+  const suffix = currentExpr.slice(prevResult.length);
+  const firstChar = suffix[0];
+  if (!['+', '−', '-', '×', '÷', '^', '!', '%'].includes(firstChar)) {
+    return currentExpr;
+  }
+  if (['×', '÷', '^', '!', '%'].includes(firstChar) && hasTopLevelAddSub(prevExpr)) {
+    return `(${prevExpr})${suffix}`;
+  }
+  return `${prevExpr}${suffix}`;
+}
+
 interface CalculatorAppViewProps {
   history: HistoryItem[];
   onAddHistory: (item: HistoryItem) => void;
+  onUpdateHistory: (item: HistoryItem) => void;
   onClearHistory: () => void;
   onDeleteHistoryItem: (id: string) => void;
   selectedHistoryItem: HistoryItem | null;
@@ -64,6 +100,7 @@ interface CalculatorAppViewProps {
 export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
   history,
   onAddHistory,
+  onUpdateHistory,
   onClearHistory,
   onDeleteHistoryItem,
   selectedHistoryItem,
@@ -103,6 +140,15 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
   const [copied, setCopied] = useState<boolean>(false);
 
   const touchStartX = useRef<number | null>(null);
+  const activeHistoryIdRef = useRef<string | null>(null);
+  const activeChainExprRef = useRef<string>('');
+  const activeChainResultRef = useRef<string>('');
+
+  const resetActiveHistoryChain = useCallback(() => {
+    activeHistoryIdRef.current = null;
+    activeChainExprRef.current = '';
+    activeChainResultRef.current = '';
+  }, []);
 
   useEffect(() => {
     try {
@@ -119,11 +165,12 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     setEvaluatedExpr(formatLiveDisplay(selectedHistoryItem.expression));
     setJustEvaluated(true);
     setErrorMsg(null);
+    resetActiveHistoryChain();
     if (activeTab === 'convert') {
       setActiveTab('basic');
     }
     onConsumeSelectedHistory();
-  }, [selectedHistoryItem, onConsumeSelectedHistory, activeTab]);
+  }, [selectedHistoryItem, onConsumeSelectedHistory, activeTab, resetActiveHistoryChain]);
 
   const tap = useCallback(
     (kind: 'digit' | 'operator' | 'equals' | 'clear' = 'digit') => {
@@ -237,7 +284,8 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
     setEvaluatedExpr('');
     setJustEvaluated(false);
     setErrorMsg(null);
-  }, [tap]);
+    resetActiveHistoryChain();
+  }, [resetActiveHistoryChain, tap]);
 
   const handleBackspace = useCallback(() => {
     tap('clear');
@@ -436,17 +484,41 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
       setErrorMsg(null);
 
       if (balanced !== rawResult) {
-        onAddHistory({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          expression: symbolExpr,
-          result: rawResult,
-          timestamp: Date.now(),
-        });
+        const activeId = activeHistoryIdRef.current;
+        const activeExists =
+          activeId !== null && history.length > 0 && history[0].id === activeId;
+
+        if (activeExists && activeId) {
+          const mergedExpr = mergeChainedExpression(
+            activeChainExprRef.current,
+            activeChainResultRef.current,
+            symbolExpr,
+          );
+          onUpdateHistory({
+            id: activeId,
+            expression: mergedExpr,
+            result: rawResult,
+            timestamp: Date.now(),
+          });
+          activeChainExprRef.current = mergedExpr;
+          activeChainResultRef.current = rawResult;
+        } else {
+          const newItem: HistoryItem = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            expression: symbolExpr,
+            result: rawResult,
+            timestamp: Date.now(),
+          };
+          onAddHistory(newItem);
+          activeHistoryIdRef.current = newItem.id;
+          activeChainExprRef.current = symbolExpr;
+          activeChainResultRef.current = rawResult;
+        }
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Lỗi biểu thức');
     }
-  }, [angleMode, expression, onAddHistory, tap]);
+  }, [angleMode, expression, history, onAddHistory, onUpdateHistory, tap]);
 
   const handleMemory = useCallback(
     (action: 'MC' | 'M+' | 'M-' | 'MR') => {
@@ -988,13 +1060,22 @@ export const CalculatorAppView: React.FC<CalculatorAppViewProps> = ({
                   setEvaluatedExpr(formatLiveDisplay(item.expression));
                   setJustEvaluated(true);
                   setErrorMsg(null);
+                  resetActiveHistoryChain();
                   if (activeTab === 'convert') {
                     setActiveTab('basic');
                   }
                   setHistorySheetOpen(false);
                 }}
-                onClearAll={onClearHistory}
-                onDeleteItem={onDeleteHistoryItem}
+                onClearAll={() => {
+                  resetActiveHistoryChain();
+                  onClearHistory();
+                }}
+                onDeleteItem={(id) => {
+                  if (id === activeHistoryIdRef.current) {
+                    resetActiveHistoryChain();
+                  }
+                  onDeleteHistoryItem(id);
+                }}
               />
             </div>
           </div>

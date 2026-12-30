@@ -28,16 +28,18 @@ struct HistorySheetView: View {
                                 vm.selectHistoryItem(item)
                                 dismiss()
                             } label: {
-                                HStack {
+                                HStack(alignment: .top, spacing: 12) {
                                     Text(formattedTime(item.timestamp))
                                         .font(.system(size: 11, design: .monospaced))
                                         .foregroundColor(.secondary)
-                                    Spacer()
+                                        .padding(.top, 2)
+                                    Spacer(minLength: 8)
                                     VStack(alignment: .trailing, spacing: 2) {
                                         Text("\(MathEngine.formatExpressionGrouping(item.expression)) =")
                                             .font(.system(size: 13, design: .monospaced))
                                             .foregroundColor(.secondary)
-                                            .lineLimit(1)
+                                            .multilineTextAlignment(.trailing)
+                                            .fixedSize(horizontal: false, vertical: true)
                                         Text(MathEngine.formatStoredResult(item.result))
                                             .font(.system(size: 20, weight: .semibold, design: .monospaced))
                                             .foregroundColor(.primary)
